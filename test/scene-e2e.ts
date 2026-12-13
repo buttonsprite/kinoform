@@ -115,6 +115,41 @@ try {
   const skipped = await cli('scene', 'portrait.json', 'wide.png', 'auto', 'skip.json')
   assert.equal((skipped as { applied: boolean }).applied, false)
   assert(!read('skip.json').clips[0].scene)
+  // A transparent halftone cutout should keep the same center after downscaling.
+  writeFileSync(file('paper.png'), readFileSync('assets/editor.png'))
+  ff(
+    '-f',
+    'lavfi',
+    '-i',
+    'color=color=0xf3eee3:size=960x540:rate=24:duration=2',
+    '-loop',
+    '1',
+    '-i',
+    'paper.png',
+    '-filter_complex',
+    '[0:v]drawbox=x=634:y=100:w=250:h=340:color=0xe8c459:t=fill[bg];[1:v]scale=232:232[chip];[bg][chip]overlay=x=640+8*sin(t*1.8):y=150+12*cos(t*1.8)',
+    '-t',
+    '2',
+    '-c:v',
+    'libx264',
+    '-pix_fmt',
+    'yuv420p',
+    'album.mp4',
+  )
+  await cli('init', 'album.json', 'album.mp4')
+  await cli('scene', 'album.json', 'paper.png', 'auto', 'album-edit.json')
+  const path = filmSpec.parse(read('album-edit.json')).clips[0].scene!.target
+  assert(path.length >= 13)
+  for (const point of path) {
+    const phase = (point.at * 1.8) / 24
+    assert(
+      Math.hypot(
+        point.x * 960 - 756 - 8 * Math.sin(phase),
+        point.y * 540 - 266 - 12 * Math.cos(phase),
+      ) < 6,
+    )
+  }
+  console.log('透明剪报随移动目标缩放后，落点误差在 6 像素以内')
   console.log('KinoForm · 网页建镜、动效跟随、轨道分析、两批异画幅素材和无匹配跳过通过')
   if (process.platform === 'darwin' && process.env.KINO_METAL === '1') {
     await cli('prepare', 'first.json', 'baked.json', 'metal')

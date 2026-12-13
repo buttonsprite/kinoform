@@ -143,3 +143,22 @@ test('没有纹理的图片不进行自动归位', () => {
     template({ width: 24, height: 24, data: new Uint8ClampedArray(24 * 24 * 4).fill(215) }),
   )
 })
+test('矩形目标按原始宽高比定位，重复目标拒绝猜测', () => {
+  const width = 192,
+    height = 112
+  const data = new Uint8ClampedArray(width * height * 4).fill(255)
+  const image = new Uint8ClampedArray(90 * 90 * 4)
+  const rgb = (x: number, y: number) => [x < 0.5 ? 63 : 165, y < 0.5 ? 209 : 25, 30, 255]
+  for (let y = 0; y < 90; y++)
+    for (let x = 0; x < 90; x++) image.set(rgb(x / 90, y / 90), 4 * (y * 90 + x))
+  const add = (at: number) => {
+    for (let y = 0; y < 24; y++)
+      for (let x = 0; x < 48; x++) data.set(rgb(x / 48, y / 24), 4 * ((y + 32) * width + x + at))
+  }
+  const find = template({ width: 90, height: 90, data: image }, 0.5)
+  add(18)
+  const hit = find({ width, height, data }, 0)
+  assert(hit && Math.abs(hit.key.x * width - 42) < 4 && Math.abs(hit.key.y * height - 44) < 4)
+  add(112)
+  assert.equal(find({ width, height, data }, 0), null)
+})

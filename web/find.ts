@@ -8,6 +8,7 @@ function raster(img: CanvasImageSource, width: number, height: number) {
   c.width = width
   c.height = height
   const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(img, 0, 0, width, height)
   return ctx.getImageData(0, 0, width, height)
 }
@@ -23,7 +24,7 @@ export async function locateImage(
   const w = Math.min(320, Math.max(120, Math.round((320 * bg.info.width) / bg.info.height)))
   const h = Math.round((w * bg.info.height) / bg.info.width)
   if (h > 1400 || h < 24) throw Error('请先裁剪过窄的参考画面')
-  const find = template(raster(subject.image, 90, 90))
+  const find = template(raster(subject.image, 90, 90), subject.info.height / subject.info.width)
   const path: Key[] = []
   let misses = 0
   const count = bg.image ? 1 : Math.min(48, Math.ceil(frames / 3))
