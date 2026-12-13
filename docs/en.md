@@ -28,3 +28,7 @@ node src/cli.ts film learn bound.film.json album.form.json
 ```
 
 Use the style with another recording and a new photo. The style stores timing and motion, leaving source images and absolute target coordinates in the original project. macOS users can optionally pre-render shots via Metal. See [contributing](../CONTRIBUTING.md) for the test suite and [third-party notices](../THIRD_PARTY_NOTICES.md) for dependency licenses.
+
+## Cue-based editing
+
+Use the [sequence guide](./sequence.md) to place independent voice clips, image reactions, callouts and editorial titles. The optional Mac tools read text and face positions and transcribe Mandarin speech with installed system resources. Review all candidate labels before reusing them. A portable HTML project includes the referenced media in full, including material outside the edit.

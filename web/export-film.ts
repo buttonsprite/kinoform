@@ -76,7 +76,10 @@ export async function exportFilm(
   const paint = compositor(canvas, kit, media)
   const opts = { bitrate: 5_000_000, width, height }
   const voice = m.voice ? media.get(m.voice.source) : undefined
-  const audible = !!m.voice?.gain || m.clips.some((c) => c.gain > 0 && media.get(c.source)!.audio)
+  const audible =
+    m.clips.some((c) => c.takes?.some((t) => t.gain)) ||
+    !!m.voice?.gain ||
+    m.clips.some((c) => c.gain > 0 && media.get(c.source)!.audio)
   const [supportsVideo, supportsAudio] = await Promise.all([
     canEncodeVideo('avc', opts),
     audible
@@ -108,6 +111,22 @@ export async function exportFilm(
             const samples = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: RATE })
             await addSound(samples, source, c.in + n, c.gain)
             if (voice) await addSound(samples, voice, pos, m.voice!.gain)
+            for (const take of c.takes ?? []) {
+              const lo = Math.max(n, take.from),
+                hi = Math.min(n + length / perFrame, take.to)
+              if (hi <= lo || !take.gain) continue
+              const block = new AudioBuffer({
+                length: (hi - lo) * perFrame,
+                numberOfChannels: 2,
+                sampleRate: RATE,
+              })
+              await addSound(block, media.get(take.file)!, take.start + lo - take.from, take.gain)
+              for (let channel = 0; channel < 2; channel++) {
+                const dest = samples.getChannelData(channel),
+                  source = block.getChannelData(channel)
+                for (let i = 0; i < source.length; i++) dest[(lo - n) * perFrame + i] += source[i]
+              }
+            }
             for (let ch = 0; ch < 2; ch++) {
               const buffer = samples.getChannelData(ch)
               for (let j = 0; j < length; j++) buffer[j] = Math.max(-1, Math.min(1, buffer[j]))

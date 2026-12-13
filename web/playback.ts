@@ -6,6 +6,13 @@ import { still, type Media } from './media.ts'
 export class Player {
   canvas: HTMLCanvasElement
   picture = document.createElement('video')
+  context?: AudioContext
+  pending = new Set<AudioBufferSourceNode>()
+  buffers = new WeakMap<File, Promise<AudioBuffer>>()
+  stopTakes() {
+    for (const track of this.pending) track.stop()
+    this.pending.clear()
+  }
   talk = document.createElement('audio')
   paint: ReturnType<typeof compositor>
   frame = 0
@@ -30,6 +37,7 @@ export class Player {
     this.fault = fault
   }
   stop() {
+    this.stopTakes()
     this.running = false
     this.generation++
     this.picture.pause()
@@ -81,11 +89,46 @@ export class Player {
       }
       try {
         const jobs = []
+        const ctx = c.takes?.length ? (this.context ??= new AudioContext()) : null
+        if (ctx) {
+          await ctx.resume()
+          await Promise.all(
+            c.takes!.map(async (t) => {
+              const f = this.media.get(t.file)!.file
+              if (!this.buffers.has(f))
+                this.buffers.set(
+                  f,
+                  f.arrayBuffer().then((b) => ctx.decodeAudioData(b)),
+                )
+              await this.buffers.get(f)
+            }),
+          )
+          if (!current()) return
+        }
         if (a.video) jobs.push(setup(this.picture, a.url, (c.in + base - start) / FPS, c.gain))
         if (m.voice && base < this.media.get(m.voice.source)!.info.frames)
           jobs.push(setup(this.talk, this.media.get(m.voice.source)!.url, base / FPS, m.voice.gain))
         await Promise.all(jobs)
         if (!current()) return
+        if (ctx)
+          for (const t of c.takes!) {
+            const n = base - start,
+              lo = Math.max(n, t.from)
+            if (t.to <= lo || !t.gain) continue
+            const audio = ctx.createBufferSource(),
+              gain = ctx.createGain()
+            gain.gain.value = t.gain
+            audio.buffer = await this.buffers.get(this.media.get(t.file)!.file)!
+            if (!current()) return
+            audio.connect(gain).connect(ctx.destination)
+            this.pending.add(audio)
+            audio.onended = () => this.pending.delete(audio)
+            audio.start(
+              ctx.currentTime + (lo - n) / FPS,
+              (t.start + lo - t.from) / FPS,
+              (t.to - lo) / FPS,
+            )
+          }
         const since = performance.now()
         const update = (ts: number) => {
           if (!current()) return
@@ -93,6 +136,7 @@ export class Player {
             ? start + Math.floor(this.picture.currentTime * FPS) - c.in
             : base + Math.floor(((ts - since) * FPS) / 1000)
           if (frame >= end || (a.video && this.picture.ended)) {
+            this.stopTakes()
             this.picture.pause()
             this.talk.pause()
             if (end >= total) void this.seek(m, total - 1)

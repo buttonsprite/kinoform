@@ -1,3 +1,4 @@
+import { slot, move, routineSpec } from './graphics.ts'
 import { evaluate, events, formSpec, cueSpec, pathSpec, roleSpec, type Key } from './scene.ts'
 import { z } from 'zod'
 import { FPS, durationFrames, fromFilm, styleSpec, timeline, type Film } from './film.ts'
@@ -34,6 +35,8 @@ export const eventSpec = z
     asset: effectId.optional(),
     path: pathSpec.optional(),
     form: formSpec.optional(),
+    role: slot.optional(),
+    entrance: move.optional(),
     follow: roleSpec.optional(),
     cue: cueSpec.optional(),
     rule: z.string().trim().max(300).default(''),
@@ -45,7 +48,7 @@ export const eventSpec = z
     if (e.asset && !e.asset.startsWith(e.lane + '.')) fail('元素与轨道不匹配')
     if (e.use && (e.origin === 'estimate' || e.origin === 'observation' || e.to === null))
       fail('请先核对分类和入出点')
-    if (e.use && !e.asset && !e.rule && !e.form) fail('请指定复用组件或写一条使用规则')
+    if (e.use && !e.asset && !e.rule && !e.form && !e.role) fail('请指定复用组件或写一条使用规则')
   })
 export type TrackEvent = z.infer<typeof eventSpec>
 export const tracksSpec = z
@@ -69,7 +72,13 @@ export type Tracks = z.infer<typeof tracksSpec>
 export function styleFromTracks(src: Tracks) {
   const { events, style, frames } = tracksSpec.parse(src)
   const shots = events
-    .filter((e) => e.lane === 'picture' && e.to !== null)
+    .filter(
+      (e) =>
+        e.lane === 'picture' &&
+        !e.evidence.startsWith('独立图层') &&
+        !['文字位置', '人脸位置', '固定角标'].includes(e.motion) &&
+        e.to !== null,
+    )
     .sort((a, b) => a.from - b.from)
   if (
     shots.length > 1 &&
@@ -81,6 +90,26 @@ export function styleFromTracks(src: Tracks) {
       .map((e) => Math.min(3600, +((e.to! - e.from) / FPS).toFixed(3)))
   }
   const chosen = events.filter((e) => e.use)
+  const beats = chosen.filter((v) => v.role).sort((a, b) => a.from - b.from)
+  if (beats.length) {
+    const shot = shots.find(
+      (p) => p.from <= beats[0].from && p.to! >= Math.max(...beats.map((b) => b.to!)),
+    )
+    const origin = shot?.from ?? beats[0].from
+    const len = (shot?.to ?? Math.max(...beats.map((b) => b.to!))) - origin
+    style.routine = routineSpec.parse({
+      component: 'reveal@1',
+      accent: style.accent,
+      rim: style.ink,
+      steps: beats.map((b) => ({
+        role: b.role,
+        start: (b.from - origin) / len,
+        end: (b.to! - origin) / len,
+        motion:
+          b.entrance ?? (b.role === 'focus' ? 'draw' : b.role === 'punch' ? 'stamp' : 'slide'),
+      })),
+    })
+  }
   const form = chosen.find((e) => e.form)?.form
   if (form) style.scene = form
   const layers = chosen.filter((e) => e.asset && e.lane !== 'cut')
@@ -135,6 +164,55 @@ export function projectTracks(m: Film, assets: Asset[]): Tracks {
     add('picture', start, end, '镜头 ' + (i + 1), {
       evidence: '源片第 ' + c.in + ' 至 ' + (c.out - 1) + ' 帧',
     })
+    for (const a of c.takes ?? [])
+      if (a.gain)
+        add('audio', start + a.from, start + a.to, '分段声音', {
+          evidence: '源音频从第 ' + a.start + ' 帧开始',
+        })
+    for (const g of c.graphics ?? []) {
+      const lane =
+        g.role === 'reaction' || g.kind === 'image' || g.kind === 'circle'
+          ? 'sticker'
+          : g.kind === 'text' || g.kind === 'pill'
+            ? 'title'
+            : g.kind === 'focus' || g.kind === 'rule' || g.kind === 'burst' || g.kind === 'rail'
+              ? 'fx'
+              : 'picture'
+      const path = g.path
+        ?.map((k) => ({ ...k, at: k.at + start + g.from - (g.offset ?? 0) }))
+        .filter((k) => k.at >= start + g.from && k.at < start + g.to)
+      add(
+        lane,
+        start + g.from,
+        start + g.to,
+        g.text ||
+          (g.role
+            ? { focus: '重点标记', reaction: '反应窗', punch: '揭晓' }[g.role]
+            : {
+                paper: '背景',
+                panel: '底板',
+                image: '图片',
+                circle: '小窗',
+                crop: '局部放大',
+                rule: '划线',
+                burst: '爆炸框',
+                rail: '轨道演示',
+                focus: '圈选',
+                text: '文字',
+                pill: '标记',
+              }[g.kind]),
+        {
+          role: g.role,
+          entrance: g.motion,
+          motion: g.motion,
+          evidence: '独立图层 · ' + g.kind,
+          x: g.x,
+          y: g.y,
+          area: [Math.min(g.w, 1), Math.min(g.h, 1)],
+          path: path?.length ? path : undefined,
+        },
+      )
+    }
     if (c.gain && sources.get(c.source)?.audio)
       add('audio', start, end, '原声', { evidence: '音量 ' + Math.round(c.gain * 100) + '%' })
     if (c.caption) {
@@ -265,7 +343,7 @@ export function projectTracks(m: Film, assets: Asset[]): Tracks {
     format: 'edit-tracks/1',
     fps: FPS,
     frames: total,
-    style: { ...fromFilm(m), scene: undefined, pattern: [] },
+    style: { ...fromFilm(m), scene: undefined, routine: undefined, pattern: [] },
     events: result.sort((a, b) => a.from - b.from),
   })
 }

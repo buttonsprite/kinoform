@@ -1,3 +1,6 @@
+import { applyRoutine, routineSpec } from '../src/graphics.ts'
+import { rememberRoutine } from '../src/graphics.ts'
+import { sequenceTakes } from '../src/film.ts'
 import { bindClip, unbake, setScene } from '../src/film.ts'
 import { type Key, type CueName, events, formSpec } from '../src/scene.ts'
 import { locateImage } from './find.ts'
@@ -30,7 +33,7 @@ import { agent, download, importFiles, speech, rough } from './film-api.ts'
 import { exportFilm, checkSources } from './export-film.ts'
 import { Player } from './playback.ts'
 import { mp4 } from './encode.ts'
-import { stylePreview } from './composite.ts'
+import { stylePreview, compositor } from './composite.ts'
 
 const el = (id: string) => document.getElementById(id)!
 const field = (id: string) => el(id) as HTMLInputElement
@@ -331,8 +334,89 @@ export function mount(kit: Bundle, release: string) {
     for (const item of el('scenePanel').querySelectorAll('button,input,select'))
       (item as HTMLInputElement).disabled = c.locked
   }
-  click('pickSubject', () =>
+  const defaults = routineSpec.parse({
+    component: 'reveal@1',
+    steps: [
+      { role: 'focus', start: 0, end: 0.9, motion: 'draw' },
+      { role: 'reaction', start: 0.23, end: 1, motion: 'slide' },
+      { role: 'punch', start: 0.45, end: 1, motion: 'stamp' },
+    ],
+  })
+  function showRoutine() {
+    const c = clip()!,
+      routine = designs().routine ?? defaults
+    const binding = (name: string) => c.graphics?.find((v) => v.role === name)
+    const names = routine.steps.map((v) => v.role)
+    el('beatFocus').hidden = el('beatCenter').hidden = !names.includes('focus')
+    el('beatPhoto').hidden = !names.includes('reaction')
+    el('beatTitle').hidden = !names.includes('punch')
+    el('beatsHint').textContent =
+      (designs().routine ? '当前风格' : '默认组合') +
+      ' · ' +
+      routine.steps
+        .map((v) => ({ focus: '重点', reaction: '反应', punch: '花字' })[v.role])
+        .join(' → ')
+    const images = maybeFilm().sources.filter((v) => v.kind === 'image' && v.file !== c.source)
+    sel('beatImage').replaceChildren(
+      new Option('不加小窗', ''),
+      ...images.map((v) => new Option(v.file, v.file)),
+    )
+    put('beatImage', binding('reaction')?.image ?? '')
+    put('beatText', binding('punch')?.text ?? '')
+    field('beatMark').checked = !!binding('focus')
+    put('beatX', Math.round((binding('focus')?.x ?? 0.5) * 1000) / 10)
+    put('beatY', Math.round((binding('focus')?.y ?? 0.5) * 1000) / 10)
+    for (const input of el('beats').querySelectorAll('input,select,button'))
+      (input as HTMLInputElement).disabled = c.locked
+  }
+  click('beatApply', () => {
+    const m = structuredClone(maybeFilm()),
+      c = m.clips[focus]
+    if (c.locked) throw Error('请先解锁')
+    const routine = m.style.routine ?? { ...defaults, accent: m.style.accent, rim: m.style.ink }
+    const pos = (role: string, x: number, y: number, w: number, h: number) => {
+      const v = c.graphics?.find((v) => v.role === role)
+      return v ? { x: v.x, y: v.y, w: v.w, h: v.h } : { x, y, w, h }
+    }
+    const wide = m.style.ratio === '16:9'
+    const items = applyRoutine(
+      routine,
+      {
+        focus: field('beatMark').checked
+          ? {
+              ...pos('focus', 0.5, 0.5, 0.27, wide ? 0.2 : 0.095),
+              x: +val('beatX') / 100,
+              y: +val('beatY') / 100,
+            }
+          : undefined,
+        reaction: val('beatImage')
+          ? { ...pos('reaction', 0.76, 0.27, wide ? 0.16 : 0.26, 0.16), image: val('beatImage') }
+          : undefined,
+        punch: val('beatText')
+          ? { ...pos('punch', 0.342, 0.22, 0.48, wide ? 0.1 : 0.056), text: val('beatText') }
+          : undefined,
+      },
+      c.out - c.in,
+    )
+    if (!items.length) throw Error('请指定至少一个要用的元素')
+    c.graphics = [...(c.graphics ?? []).filter((v) => !v.role), ...items]
+    replace(m, focus, timeline(m)[focus].start + Math.min(c.out - c.in - 1, items.at(-1)!.from + 9))
+    ;(el('cuePanel') as HTMLDetailsElement).open = true
+    say('可在「图层与分段声音」调整每个元素。')
+  })
+  const pickImage = (target: string) =>
     choose('image/png,image/jpeg,image/webp', async (files) => {
+      const controls = [
+        'beatX',
+        'beatY',
+        'beatText',
+        'landX',
+        'landY',
+        'landWidth',
+        'landTime',
+        'material',
+      ].map((id) => [id, val(id)])
+      const marked = field('beatMark').checked
       const m = maybeFilm(),
         file = files[0],
         img = await inspect(file)
@@ -352,9 +436,12 @@ export function mount(kit: Bundle, release: string) {
         next.sources.push(img.info)
         replace(next, focus, player.frame)
       }
-      put('sceneImage', file.name)
-    }),
-  )
+      for (const [id, value] of controls) put(id, value)
+      field('beatMark').checked = marked
+      put(target, file.name)
+    })
+  click('pickSubject', () => pickImage('sceneImage'))
+  click('beatImport', () => pickImage('beatImage'))
   function applyScene(path?: Key[]) {
     const current = clip()!,
       old = current.scene,
@@ -438,6 +525,115 @@ export function mount(kit: Bundle, release: string) {
     say('已记住手法。保存风格后可在下一条片中使用。')
   }
   click('learnScene', learnScene)
+  function currentEntry() {
+    const c = clip()!,
+      i = Number(val('cueList')),
+      n = c.graphics?.length ?? 0
+    return { i, g: c.graphics?.[i], take: c.takes?.[i - n], audioIndex: i - n }
+  }
+  function showEntry() {
+    const { g, take } = currentEntry(),
+      v = g ?? take
+    if (!v) return
+    el('cueWords').hidden = !g?.text
+    el('cueVisual').hidden = !g
+    el('cueVolume').hidden = !take
+    put('cueText', g?.text ?? '')
+    put('cueGain', take?.gain ?? 0)
+    put('cueIn', secs(v.from))
+    put('cueOut', secs(v.to))
+    for (const [id, value] of [
+      ['cueX', g?.x],
+      ['cueY', g?.y],
+      ['cueW', g?.w],
+    ] as const) {
+      put(id, +((value ?? 0) * 100).toFixed(4))
+      field(id).disabled = !!g?.path || !!clip()?.locked
+    }
+    for (const id of ['cueText', 'cueGain', 'cueIn', 'cueOut', 'cueSave', 'cueDelete'])
+      field(id).disabled = !!clip()?.locked
+    field('cueRemember').disabled = !clip()?.graphics?.some((v) => v.role)
+  }
+  function showEntries() {
+    const c = clip()!,
+      list = sel('cueList')
+    const roles = { focus: '重点标记', reaction: '反应窗', punch: '揭晓' }
+    const kinds = {
+      paper: '背景',
+      panel: '底板',
+      image: '图片',
+      circle: '小窗',
+      crop: '裁切',
+      rule: '划线',
+      burst: '强调底图',
+      rail: '轨道演示',
+      focus: '圈选',
+      text: '文字',
+      pill: '标记',
+    }
+    const labels = [
+      ...(c.graphics ?? []).map((v) => ({
+        from: v.from,
+        label: v.text || (v.role ? roles[v.role] : kinds[v.kind]),
+      })),
+      ...(c.takes ?? []).map((t) => ({ from: t.from, label: '声音 · ' + t.file })),
+    ]
+    el('cuePanel').hidden = !labels.length
+    list.replaceChildren(
+      ...labels.map((v, i) => new Option(secs(v.from) + 's  ' + v.label, String(i))),
+    )
+    list.value = String(Math.max(0, c.graphics?.findIndex((g) => g.role || g.text) ?? 0))
+    showEntry()
+  }
+  sel('cueList').onchange = showEntry
+  click('cueJump', () => {
+    const { g, take } = currentEntry(),
+      item = g ?? take!
+    return player.seek(maybeFilm(), timeline(maybeFilm())[focus].start + item.from)
+  })
+  click('cueRemember', () => {
+    const c = clip()!
+    const routine = rememberRoutine(c.graphics ?? [], c.out - c.in)
+    if (!routine) throw Error('此镜头没有指定动作角色')
+    chooseStyle({ ...designs(), routine })
+    say('已记住动作顺序，不含本片文字和图片。')
+  })
+  function editEntry(remove: boolean) {
+    const { g, i, audioIndex } = currentEntry(),
+      m = structuredClone(maybeFilm()),
+      c = m.clips[focus]
+    if (c.locked) throw Error('请先解锁')
+    const from = toFrames(+val('cueIn')),
+      to = toFrames(+val('cueOut'))
+    if (remove) {
+      if (g) c.graphics!.splice(i, 1)
+      else c.takes!.splice(audioIndex, 1)
+    } else if (g) {
+      const item = c.graphics![i]
+      if (item.text) item.text = val('cueText')
+      if (item.from !== from || item.to !== to) {
+        delete item.offset
+        delete item.duration
+      }
+      item.from = from
+      item.to = to
+      if (!item.path) {
+        item.x = +val('cueX') / 100
+        item.y = +val('cueY') / 100
+        const width = +val('cueW') / 100
+        item.h *= width / item.w
+        item.w = width
+      }
+    } else Object.assign(c.takes![audioIndex], { from, to, gain: +val('cueGain') })
+    const at = timeline(m)[focus].start
+    replace(m, focus, remove ? player.frame : at + Math.min(to - 1, from + 8))
+    if (!remove) {
+      put('cueList', i)
+      showEntry()
+    }
+  }
+  click('cueSave', () => editEntry(false))
+  click('cueDelete', () => editEntry(true))
   function updateClip() {
     const c = clip()
     enabled()
@@ -456,6 +652,8 @@ export function mount(kit: Bundle, release: string) {
     put('cut', c.transition === undefined ? 'inherit' : (c.transition ?? ''))
     field('gain').disabled = c.locked || !media.get(c.source)?.audio
     showScene()
+    showEntries()
+    showRoutine()
     put('fxStart', 0)
     put('fxDuration', Math.min(1, secs(c.out - c.in)))
     el('layersList').replaceChildren()
@@ -480,6 +678,12 @@ export function mount(kit: Bundle, release: string) {
       : s.pattern.length
         ? '已记住 ' + s.pattern.length + ' 个动效的时机与位置'
         : ''
+    if (s.routine)
+      el('patternCount').textContent =
+        '动作顺序 · ' +
+        s.routine.steps
+          .map((s) => ({ focus: '重点', reaction: '反应', punch: '花字' })[s.role])
+          .join(' → ')
     put('styleName', s.name)
     for (const k of keys) put(k, k === 'rhythm' ? s.rhythm.join(', ') : (s[k] ?? ''))
     stylePreview(el('styleCard') as HTMLCanvasElement, s)
@@ -498,6 +702,7 @@ export function mount(kit: Bundle, release: string) {
     if (movie) modify((m) => (m.style = next))
     else draft = next
     setStyleUI()
+    if (clip()) showRoutine()
   }
   for (const [control, kind] of Object.entries({
     title: 'title',
@@ -688,12 +893,32 @@ export function mount(kit: Bundle, release: string) {
       el('timed').append(btn)
     }
   }
-  function thumb(a: Footage, frame: number) {
+  const thumbCanvas = document.createElement('canvas')
+  const paintThumb = compositor(thumbCanvas, kit, media)
+  function thumb(a: Footage, frame: number, shot?: { m: Film; i: number; offset: number }) {
     const cv = document.createElement('canvas')
     cv.width = 300
     cv.height = 169
     void still(a, frame)
       .then((img) => {
+        if (shot) {
+          const { m, i, offset } = shot
+          paintThumb(
+            m,
+            i,
+            offset + frame - m.clips[i].in,
+            offset,
+            durationFrames(m),
+            img,
+            a.info.width,
+            a.info.height,
+          )
+          const k = Math.min(cv.width / thumbCanvas.width, cv.height / thumbCanvas.height)
+          const w = thumbCanvas.width * k,
+            h = thumbCanvas.height * k
+          cv.getContext('2d')!.drawImage(thumbCanvas, (300 - w) / 2, (169 - h) / 2, w, h)
+          return
+        }
         const k = Math.min(cv.width / a.info.width, cv.height / a.info.height)
         const w = a.info.width * k,
           h = a.info.height * k
@@ -717,7 +942,7 @@ export function mount(kit: Bundle, release: string) {
     for (const src of m?.sources ?? []) {
       const item = media.get(src.file)!
       if (src.kind === 'voice') {
-        el('bin').append(tag('small', '口播 · ' + src.file))
+        el('bin').append(tag('small', '声音 · ' + src.file))
         continue
       }
       const btn = button('', () => {
@@ -741,14 +966,18 @@ export function mount(kit: Bundle, release: string) {
       }
     }
     if (m)
-      for (const [i, c] of m.clips.entries()) {
+      for (const { i, c, start } of timeline(m)) {
         const btn = button('', () => {
           void player.seek(maybeFilm(), timeline(maybeFilm())[i].start)
           tab('clip')
         })
         btn.title = c.source
         btn.append(
-          thumb(media.get(c.source)!, Math.floor(c.in + (c.out - c.in) * 0.12)),
+          thumb(
+            media.get(c.source)!,
+            Math.floor(c.in + (c.out - c.in) * (c.graphics?.length ? 0.62 : 0.12)),
+            { m, i, offset: start },
+          ),
           tag('small', secs(c.out - c.in).toFixed(2) + 's'),
           tag('span', (c.locked ? '▣ ' : '') + (i + 1) + '  ' + c.source),
         )
@@ -895,13 +1124,17 @@ export function mount(kit: Bundle, release: string) {
         const m = movie ? structuredClone(movie) : newFilm(sources, chosenStyle ? draft : undefined)
         if (movie) {
           const voice = sources.filter((s) => s.kind === 'voice')
-          if (voice.length > 1) throw Error('一次只能指定一条口播')
-          if (voice.length) {
+
+          if (voice.length === 1) {
             m.voice = { source: voice[0].file, gain: 1 }
-            m.sources = m.sources.filter((x) => x.kind !== 'voice')
+            m.sources = m.sources.filter(
+              (x) =>
+                x.kind !== 'voice' || m.clips.some((c) => c.takes?.some((t) => t.file === x.file)),
+            )
           }
           m.sources.push(...sources)
           m.clips.push(...sources.filter((s) => s.kind !== 'voice').map(newClip))
+          if (voice.length > 1) sequenceTakes(m.clips, m.sources, voice)
         }
         if (srt) m.subtitles = parseSrt(await srt.text())
         const verified = filmSpec.parse(m)
@@ -957,7 +1190,9 @@ export function mount(kit: Bundle, release: string) {
   click('detach', () => {
     const m = structuredClone(maybeFilm())
     delete m.voice
-    m.sources = m.sources.filter((s) => s.kind !== 'voice')
+    m.sources = m.sources.filter(
+      (s) => s.kind !== 'voice' || m.clips.some((c) => c.takes?.some((t) => t.file === s.file)),
+    )
     replace(m)
   })
   click('srt', () => choose('.srt', add))
@@ -1082,7 +1317,9 @@ export function mount(kit: Bundle, release: string) {
     if (
       m.voice ||
       m.subtitles.length ||
-      m.clips.some((c) => c.locked || c.layers.length || c.scene)
+      m.clips.some(
+        (c) => c.locked || c.layers.length || c.scene || c.takes?.length || c.graphics?.length,
+      )
     )
       throw Error('请在加入口播、字幕、定时元素和锁定镜头之前粗剪')
     put('target', Math.min(60, Math.max(0.1, Math.floor((total() / FPS) * 6) / 10)))
@@ -1150,6 +1387,13 @@ export function mount(kit: Bundle, release: string) {
   refreshShelf()
   update()
   return {
+    restore: async (manifest: unknown, files: File[]) => {
+      await loadProject([
+        new File([JSON.stringify(manifest)], 'project.film.json', { type: 'application/json' }),
+        ...files,
+      ])
+      tab('clip')
+    },
     inspectTracks: (input: unknown) => {
       const t = tracksSpec.parse(input)
       offerReference(t)

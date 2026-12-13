@@ -1,3 +1,4 @@
+import { graphics } from './graphics.ts'
 import { evaluate } from '../src/scene.ts'
 import { drawSubject } from './scene.ts'
 import type { Media } from './media.ts'
@@ -186,6 +187,7 @@ export function compositor(canvas: HTMLCanvasElement, kit: Bundle, media?: Media
       drawSubject(ctx, scene, image, motion.subject, motion.alpha, iw * s, ih * s)
       ctx.restore()
     }
+    if (clip.graphics) graphics(ctx, clip.graphics, n, media, img, iw, ih)
     const opening = m.opening && frame < Math.min(2 * FPS, Math.max(1, Math.floor(total * 0.3)))
     const closing =
       m.closing && total - frame <= Math.min(2 * FPS, Math.max(1, Math.floor(total * 0.3)))

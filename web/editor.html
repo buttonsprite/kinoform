@@ -36,7 +36,8 @@ small,.muted,#clipinfo{color:var(--muted);font-size:12px}
 #bin>button{position:relative;display:grid;grid-template-columns:1fr;padding:0 0 6px;justify-content:start;border-radius:7px;text-align:left;gap:7px;overflow:hidden}
 #bin span,.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #bin span{font-size:12px;width:100%;padding:0 3px}
-#bin small{position:absolute;right:6px;top:6px;border-radius:4px;background:#121215bb;padding:2px 6px;color:white}
+#bin>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);padding:3px 5px}
+#bin button small{position:absolute;right:6px;top:6px;border-radius:4px;background:#121215bb;padding:2px 6px;color:white}
 #bin b{position:absolute;bottom:34px;right:6px;background:var(--lime);color:#222;width:26px;height:26px;border-radius:6px;text-align:center;font-size:18px;opacity:0}
 #bin button:hover b{opacity:1}
 #bin canvas{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#25262a;border-radius:6px}
@@ -225,6 +226,23 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 <label>本段字幕<textarea id="caption" maxlength="240"></textarea></label>
 <label>强调花字<input type="text" id="highlight" maxlength="32" placeholder="留空则不加动效"></label>
 <label>入场转场<select id="cut"></select></label>
+<details id="cuePanel" hidden><summary>图层与分段声音</summary><div>
+<label>镜头内元素<select id="cueList"></select></label>
+<label id="cueWords">文字<input id="cueText" maxlength="140"></label>
+<div class="group"><label>出现（秒）<input type="number" min="0" step="any" id="cueIn"></label><label>结束（秒）<input type="number" min="0" step="any" id="cueOut"></label></div>
+<div id="cueVisual" class="group"><label>横向 %<input type="number" min="0" max="100" step=".1" id="cueX"></label><label>纵向 %<input type="number" min="0" max="100" step=".1" id="cueY"></label><label>宽度 %<input type="number" min="1" max="300" step=".1" id="cueW"></label></div>
+<label id="cueVolume">音量<input type="range" min="0" max="1" step=".01" id="cueGain"></label>
+<div class="group"><button class="secondary" id="cueJump">定位</button><button class="strong" id="cueSave">应用修改</button></div>
+<div class="group"><button class="secondary" id="cueRemember">记入风格</button><button id="cueDelete">移除</button></div>
+</div></details>
+<details id="beats"><summary>重点与反应</summary><div>
+<small id="beatsHint"></small>
+<label class="line" id="beatFocus"><input id="beatMark" type="checkbox">圈出重点</label>
+<div class="group" id="beatCenter"><label>横向 %<input type="number" value="50" id="beatX" min="0" max="100"></label><label>纵向 %<input type="number" value="50" id="beatY" min="0" max="100"></label></div>
+<div id="beatPhoto"><label>反应窗<select id="beatImage"></select></label><button class="secondary" id="beatImport">选择图片</button></div>
+<label id="beatTitle">揭晓花字<input type="text" placeholder="没有合适的短评就留空" id="beatText" maxlength="20"></label>
+<button class="strong" id="beatApply">应用组合</button>
+</div></details>
 <details id="scenePanel"><summary>主体归位</summary><div>
 <small id="sceneInfo">让图片缩回录屏里对应的位置。</small>
 <label>主体图片<select id="sceneImage"></select></label>
@@ -281,6 +299,7 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 <div class="group"><label>横向 %<input id="rt-x" type="number" min="0" max="100" step=".1"></label><label>纵向 %<input id="rt-y" type="number" min="0" max="100" step=".1"></label><label>缩放<input type="number" id="rt-scale" step=".01" min=".08" max="2"></label></div>
 <div class="group" id="rt-dock" hidden><label>落地（秒）<input id="rt-land" type="number" step="any"></label><label>接管（秒）<input id="rt-takeover" type="number" step="any"></label></div>
 <label>怎么动<input id="rt-motion" type="text" maxlength="240"></label>
+<label>动作角色<select id="rt-role"><option value="">不指定</option><option value="focus">提示重点</option><option value="reaction">反应窗</option><option value="punch">揭晓花字</option></select></label>
 <label>下次怎么用<textarea id="rt-rule" maxlength="300" placeholder="什么情况下出现，何时撤掉"></textarea></label>
 <label class="line"><input type="checkbox" id="rt-use">把规则与搭配带到新风格</label>
 <div class="row"><button id="rt-remove">删除</button><button class="secondary" id="rt-confirm">确认修改</button></div>

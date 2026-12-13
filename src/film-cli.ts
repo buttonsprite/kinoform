@@ -1,3 +1,8 @@
+import { z } from 'zod'
+import { blankStyle } from './film.ts'
+import { lstatSync } from 'node:fs'
+import { cutSpec, dependencies, assemble } from './cut.ts'
+import { apple, textTracks } from './recognize.ts'
 import { anchors } from './scene.ts'
 import { bindClip, unbake, sourceSpec, applyPattern, type Source } from './film.ts'
 import { prepare } from './native.ts'
@@ -25,7 +30,7 @@ import type { Request } from '../web/film-api.ts'
 import { readFileSync } from 'node:fs'
 
 const help =
-  'film scene 工程 图片 auto或落点.json 新工程 [镜头序号] | anchors 工程 位置.json | prepare 工程 新工程 metal或canvas | pattern 工程 新工程 [镜头序号] | film studio 项目@版本 输出.html | init 工程.json 素材… | index 素材… | tracks 参考.mp4 参考.tracks.json | learn 参考.mp4 风格.json | apply 工程 风格 新工程 | srt 工程 字幕 新工程 | rough 工程 秒数 新工程 [素材目录] | speech 工程 新工程 [素材目录] | render 工程 成片.mp4 [素材目录] | check 工程'
+  'film assemble 剪法.json 新工程.json | portable 工程.json 便携.html | stills 连续帧.json 轨道.json | ocr 视频 轨道.json [间隔帧] | transcribe 文稿.json 声音… | scene 工程 图片 auto或落点.json 新工程 [镜头序号] | anchors 工程 位置.json | prepare 工程 新工程 metal或canvas | pattern 工程 新工程 [镜头序号] | film studio 项目@版本 输出.html | init 工程.json 素材… | index 素材… | tracks 参考.mp4 参考.tracks.json | learn 参考.mp4 风格.json | apply 工程 风格 新工程 | srt 工程 字幕 新工程 | rough 工程 秒数 新工程 [素材目录] | speech 工程 新工程 [素材目录] | render 工程 成片.mp4 [素材目录] | check 工程'
 function save(file: string, result: unknown) {
   if (!file?.toLowerCase().endsWith('.json')) throw Error('输出工程或风格须使用新的 .json 路径')
   writeOnce(file, json(result))
@@ -43,6 +48,7 @@ function audit(m: Film, path: string) {
   const [w, h] = dimensions(m.style),
     frames = durationFrames(m)
   const audio =
+    m.clips.some((c) => c.takes?.some((t) => t.gain)) ||
     !!m.voice?.gain ||
     m.clips.some((c) => c.gain && m.sources.find((s) => s.file === c.source)?.audio)
   if (
@@ -119,6 +125,87 @@ async function run(request: Request, paths: string[], target?: string) {
 export async function filmCLI(args: string[]) {
   const [op, a, b, c, d] = args
   if (!op || !a) throw Error(help)
+  if (op === 'transcribe') {
+    if (!b) throw Error(help)
+    const files = apple(
+      'transcribe',
+      args.slice(2).map((x) => resolve(x)),
+    )
+    save(a, { format: 'kino-speech/1', files })
+    return { transcript: a, count: files.length }
+  }
+  if (op === 'stills') {
+    const input = z
+      .strictObject({
+        fps: z.literal(24),
+        offset: z.int().nonnegative().default(0),
+        frames: z.int().positive(),
+        ratio: z.enum(['16:9', '9:16', '1:1']).default('16:9'),
+        shots: z.array(z.int().nonnegative()).default([]),
+        samples: z
+          .array(z.strictObject({ at: z.int().nonnegative(), file: sourceSpec.shape.file }))
+          .min(1)
+          .max(600),
+      })
+      .parse(read(a))
+    const { frames, offset, samples } = input
+    const shots = [0, ...input.shots]
+    for (const times of [shots, samples.map((s) => s.at)])
+      if (times.some((t, i) => t >= frames || (i && t <= times[i - 1])))
+        throw Error('采样时间和切点应递增且在区间内')
+    const gaps = samples
+      .slice(1)
+      .map((s, i) => s.at - samples[i].at)
+      .sort((a, b) => a - b)
+    const step = gaps[Math.floor(gaps.length / 2)] ?? 1
+    const tracks = tracksSpec.parse({
+      format: 'edit-tracks/1',
+      fps: 24,
+      frames,
+      offset,
+      step,
+      style: { ...blankStyle(), ratio: input.ratio },
+      events: shots.map((from, i) => ({
+        label: '参考区间 ' + (i + 1),
+        lane: 'picture',
+        origin: 'observation',
+        from,
+        to: shots[i + 1] ?? frames,
+        evidence: '按提供的参考区间和切点划分',
+      })),
+    })
+    const rows = apple('read-text', [
+      '--stills',
+      ...samples.flatMap((s) => [String(s.at), resolve(dirname(a), s.file)]),
+    ])
+    const out = textTracks(tracks, rows, step)
+    save(b, out)
+    return { tracks: b, frames, events: out.events.length, samples: samples.length }
+  }
+  if (op === 'ocr') {
+    const tracks = tracksSpec.parse(await run({ op: 'tracks' }, [a]))
+    const step = c === undefined ? Math.max(6, Math.ceil(tracks.frames / 40)) : Number(c)
+    if (!Number.isSafeInteger(step) || step < 1 || Math.ceil(tracks.frames / step) > 600)
+      throw Error('请增大采样间隔，最多检查 600 个时间点')
+    const samples = apple('read-text', [resolve(a), '0', String(tracks.frames), String(step)])
+    const out = textTracks(tracks, samples, step)
+    save(b, out)
+    return { tracks: b, frames: out.frames, events: out.events.length, interval: step }
+  }
+  if (op === 'assemble') {
+    const data = cutSpec.parse(read(a)),
+      files = dependencies(data).map((f) => resolve(dirname(a), f))
+    const sources = sourceSpec.array().parse(await run({ op: 'probe' }, files))
+    const k = selectedKit()
+    const movie = assemble(data, sources, { project: k.bundle.project.id, release: k.release })
+    save(b, movie)
+    return {
+      project: b,
+      clips: movie.clips.length,
+      seconds: durationFrames(movie) / FPS,
+      subtitles: movie.subtitles.length,
+    }
+  }
   if (op === 'studio') {
     const kit = selectedKit(a)
     if (!b?.endsWith('.html')) throw Error('请提供新的 HTML 输出路径')
@@ -165,6 +252,45 @@ export async function filmCLI(args: string[]) {
     const clip = m.clips[Number(index) - 1]
     if (!clip) throw Error('请选择从 1 开始的镜头序号')
     return clip
+  }
+  if (op === 'portable') {
+    if (!b?.toLowerCase().endsWith('.html')) throw Error('输出文件须为 .html')
+    const kit = selectedKit(m.kit?.project)
+    if (m.kit && m.kit.release !== kit.release) throw Error('元素库版本不一致')
+    const names = new Set(
+      m.clips.flatMap((c) => [
+        c.source,
+        c.scene?.image,
+        c.scene?.plate?.background,
+        ...(c.graphics ?? []).map((g) => g.image),
+        ...(c.takes ?? []).map((t) => t.file),
+      ]),
+    )
+    if (m.voice) names.add(m.voice.source)
+    m.sources = m.sources.filter((s) => names.has(s.file))
+    const paths = m.sources.map((v) => resolve(dirname(a), v.file))
+    let total = 0
+    for (const p of paths) {
+      const stat = lstatSync(p)
+      if (!stat.isFile() || stat.isSymbolicLink()) throw Error('只支持工程目录中的普通文件')
+      total += stat.size
+    }
+    if (total > 96 * 1024 * 1024)
+      throw Error('便携网页最多嵌入 96 MiB 原件，请改为工程与素材目录交付')
+    const actual = await probe(paths)
+    if (JSON.stringify(actual) !== JSON.stringify(m.sources)) throw Error('素材已更改，请重新关联')
+    const parts = paths.map((p, i) => [m.sources[i].file, readFileSync(p).toString('base64')])
+    const escaped = JSON.stringify({ m, parts }).replaceAll('<', '\\u003c')
+    const html = await filmPage(kit)
+    const boot =
+      '<script>(()=>{const data=' +
+      escaped +
+      ';const files=data.parts.map(([n,b])=>new File([Uint8Array.from(atob(b),x=>x.charCodeAt(0))],n));workspace.restore(data.m,files).catch(e=>{document.getElementById("feedback").textContent=e.message})})()</script>'
+    writeOnce(
+      b,
+      html.replace('</body>', () => boot + '</body>'),
+    )
+    return { file: b, media: parts.length, bytes: total }
   }
   if (op === 'anchors') {
     const scenes = m.clips.flatMap((clip, i) =>

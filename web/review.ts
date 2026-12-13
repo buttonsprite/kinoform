@@ -159,6 +159,7 @@ export function reviewer(assets: Asset[], apply: (style: FilmStyle) => void) {
     field('to').value = event.to === null ? '' : seconds(event.to + data.offset)
     field('motion').value = event.motion
     field('rule').value = event.rule
+    pick('role').value = event.role ?? ''
     field('x').value = event.x === undefined ? '' : String(+(event.x * 100).toFixed(1))
     field('y').value = event.y === undefined ? '' : String(+(event.y * 100).toFixed(1))
     field('scale').value = event.scale === undefined ? '' : String(event.scale)
@@ -264,6 +265,7 @@ export function reviewer(assets: Asset[], apply: (style: FilmStyle) => void) {
       to: v('to') ? at('to') : null,
       origin: 'review',
       rule: v('rule'),
+      role: v('role') || undefined,
       use: field('use').checked,
       x: v('x') ? +v('x') / 100 : undefined,
       y: v('y') ? +v('y') / 100 : undefined,

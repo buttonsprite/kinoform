@@ -1,6 +1,6 @@
 {
   "name": "kinoform",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -9,7 +9,7 @@
     "studio": "node src/cli.ts",
     "build": "node src/cli.ts build",
     "check": "tsc --noEmit && node --test test/*.test.ts",
-    "test": "npm run check && npm run build && node test/editor.ts && node test/film-cli.ts && node test/browser.ts && node test/variety.ts && node test/scene-e2e.ts",
+    "test": "npm run check && npm run build && node test/editor.ts && node test/film-cli.ts && node test/browser.ts && node test/variety.ts && node test/scene-e2e.ts && node test/cut-e2e.ts",
     "kinoform": "node src/cli.ts",
     "doctor": "node src/cli.ts doctor"
   },

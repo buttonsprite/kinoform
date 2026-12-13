@@ -1,3 +1,4 @@
+import { graphicSpec, takeSpec, routineSpec, rememberRoutine } from './graphics.ts'
 import {
   formSpec,
   roleSpec,
@@ -55,6 +56,7 @@ export const styleSpec = z.strictObject({
   rhythm: z.array(z.number().positive().max(3600)).max(120),
   notes: z.string().max(2000),
   scene: formSpec.optional(),
+  routine: routineSpec.optional(),
   pattern: z.array(motion).max(80).default([]),
 })
 export type FilmStyle = z.infer<typeof styleSpec>
@@ -117,6 +119,8 @@ export const clipSpec = z.strictObject({
   caption: line.default(''),
   highlight: line.max(32).default(''),
   scene: sceneSpec.optional(),
+  graphics: z.array(graphicSpec).max(120).optional(),
+  takes: z.array(takeSpec).max(256).optional(),
   layers: z.array(element).max(80).default([]),
   transition: asset('cut').optional(),
 })
@@ -167,6 +171,19 @@ export const filmSpec = z
             fail('底片参数已改变，请先解除底片并重新生成')
         }
       }
+      for (const g of c.graphics ?? []) {
+        if (g.image && sources.get(g.image)?.kind !== 'image') fail('缺少图层图片 ' + g.image)
+        if (g.to > c.out - c.in) fail('图层超出镜头 ' + c.id)
+      }
+      for (const take of c.takes ?? []) {
+        const audio = sources.get(take.file)
+        if (
+          audio?.kind !== 'voice' ||
+          take.start + take.to - take.from > audio.frames + 1 ||
+          take.to > c.out - c.in
+        )
+          fail('声音片段超出原文件或镜头 ' + take.file)
+      }
       for (const v of c.layers) {
         if ((v.follow || v.cue) && !c.scene) fail('请先指定主体和落点')
         if (v.cue && c.scene && v.from !== Math.max(0, events(c.scene)[v.cue] - c.in))
@@ -206,12 +223,46 @@ export function locate(m: Film, frame: number) {
 export function newClip(s: Source): Clip {
   return clipSpec.parse({ id: crypto.randomUUID(), source: s.file, in: 0, out: s.frames })
 }
+export function sequenceTakes(clips: Clip[], sources: Source[], files: Source[]) {
+  const total = files.reduce((n, a) => n + a.frames, 0)
+  const short = total - clips.reduce((n, c) => n + c.out - c.in, 0)
+  if (short > 0) {
+    const last = clips.at(-1)!
+    if (
+      last.locked ||
+      last.scene ||
+      !sources.some((v) => v.file === last.source && v.kind === 'image')
+    )
+      throw Error('画面不足以放下全部声音。请在末尾添加一张图片，或用 assemble 选取分句。')
+    last.out += short
+  }
+  let i = 0,
+    pos = 0
+  for (const c of clips) {
+    if (i === files.length) break
+    if (c.locked || c.takes?.length)
+      throw Error('镜头已有分段声音或已锁定，请先解除或用 assemble 排列声音')
+    const len = c.out - c.in
+    for (let from = 0; from < len && i < files.length; ) {
+      const file = files[i],
+        size = Math.min(file.frames - pos, len - from)
+      ;(c.takes ??= []).push({ file: file.file, from, to: from + size, start: pos, gain: 1 })
+      from += size
+      pos += size
+      if (pos === file.frames) {
+        i++
+        pos = 0
+      }
+    }
+  }
+}
 export function newFilm(sources: Source[], style?: FilmStyle): Film {
   const video = sources.filter((x) => x.kind !== 'voice')
   if (!video.length) throw Error('至少需要一段视频或一张图片')
   const first = video[0],
     voice = sources.filter((x) => x.kind === 'voice')
-  if (voice.length > 1) throw Error('一个工程只接收一条独立口播')
+  const clips = video.map(newClip)
+  if (voice.length > 1) sequenceTakes(clips, sources, voice)
   const design = style ?? {
     ...blankStyle(),
     ratio: first.height > first.width ? '9:16' : first.width === first.height ? '1:1' : '16:9',
@@ -222,8 +273,8 @@ export function newFilm(sources: Source[], style?: FilmStyle): Film {
     fps: FPS,
     sources,
     style: design,
-    clips: video.map(newClip),
-    voice: voice[0] ? { source: voice[0].file, gain: 1 } : undefined,
+    clips,
+    voice: voice.length === 1 ? { source: voice[0].file, gain: 1 } : undefined,
   })
 }
 export function rememberPattern(c: Clip): FilmStyle['pattern'] {
@@ -307,6 +358,28 @@ export function revise(
       ...c,
       in: from,
       out: to,
+      graphics: c.graphics?.flatMap((v) => {
+        const a = Math.max(from - c.in, v.from),
+          b = Math.min(to - c.in, v.to)
+        return a >= b
+          ? []
+          : [
+              {
+                ...v,
+                offset: (v.offset ?? 0) + a - v.from,
+                duration: v.duration ?? v.to - v.from,
+                from: a + c.in - from,
+                to: b + c.in - from,
+              },
+            ]
+      }),
+      takes: c.takes?.flatMap((v) => {
+        const a = Math.max(from - c.in, v.from),
+          b = Math.min(to - c.in, v.to)
+        return a >= b
+          ? []
+          : [{ ...v, start: v.start + a - v.from, from: a + c.in - from, to: b + c.in - from }]
+      }),
       layers: c.layers.flatMap((v) => {
         const start = Math.max(v.from + c.in, from),
           end = Math.min(v.to + c.in, to)
@@ -364,9 +437,13 @@ export function message(e: unknown) {
 export function fromFilm(m: Film): FilmStyle {
   const source =
     m.clips.find((c) => c.scene && c.layers.length) ?? m.clips.find((c) => c.layers.length)
+  const arranged = m.clips.find((c) => c.graphics?.some((g) => g.role))
   const pattern = m.style.pattern.length ? m.style.pattern : source ? rememberPattern(source) : []
   return styleSpec.parse({
     ...m.style,
+    routine:
+      m.style.routine ??
+      (arranged ? rememberRoutine(arranged.graphics!, arranged.out - arranged.in) : undefined),
     scene: source?.scene?.form ?? m.clips.find((c) => c.scene)?.scene?.form ?? m.style.scene,
     pattern,
     rhythm:
@@ -376,6 +453,12 @@ export function fromFilm(m: Film): FilmStyle {
   })
 }
 export function beforeRough(m: Film) {
-  if (m.clips.some((c) => c.locked || c.layers.length || c.scene) || m.subtitles.length || m.voice)
+  if (
+    m.clips.some(
+      (c) => c.locked || c.layers.length || c.scene || c.graphics?.length || c.takes?.length,
+    ) ||
+    m.subtitles.length ||
+    m.voice
+  )
     throw Error('已有锁定、定时元素、口播或时间码字幕，请在加入这些内容前做粗剪')
 }
