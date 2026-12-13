@@ -1,0 +1,17 @@
+{
+  "id": "punchline@1.1.0",
+  "creator": "剪辑间",
+  "title": "接个梗",
+  "recipe": "revision@1.0.0",
+  "style": "punchline@1.0.0",
+  "defaults": {
+    "topic": "「就改这一次」",
+    "guess": "最后一版？",
+    "answer": "第八版了！"
+  },
+  "editable": [
+    "topic",
+    "guess",
+    "answer"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "revision@1.0.0",
+  "author": "剪辑间",
+  "name": "最后一版",
+  "kind": "revision",
+  "fps": 24,
+  "frames": 168,
+  "cue": {
+    "strike": 51,
+    "reveal": 109,
+    "hold": 138
+  },
+  "fields": {
+    "topic": {
+      "label": "栏目",
+      "max": 10
+    },
+    "guess": {
+      "label": "先猜",
+      "max": 10
+    },
+    "answer": {
+      "label": "揭晓",
+      "max": 10
+    }
+  }
+}

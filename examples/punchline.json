@@ -1,0 +1,8 @@
+{
+  "project": "punchline@1.0.0",
+  "set": {
+    "topic": "他说只改一次",
+    "guess": "最后一版？",
+    "answer": "第八版了！"
+  }
+}

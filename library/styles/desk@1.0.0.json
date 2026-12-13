@@ -1,0 +1,7 @@
+{
+  "id": "desk@1.0.0",
+  "name": "工位批注",
+  "layout": "notebook",
+  "colors": { "paper": "#fffcf1", "ink": "#191c22", "accent": "#ff573f", "spot": "#ffdb24" },
+  "components": { "strike": "pencil", "reveal": "marker" }
+}

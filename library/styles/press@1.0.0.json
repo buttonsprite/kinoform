@@ -1,0 +1,7 @@
+{
+  "id": "press@1.0.0",
+  "name": "旧报纸拼贴",
+  "layout": "news",
+  "colors": { "paper": "#ece3ce", "ink": "#171916", "accent": "#fc562d", "spot": "#244ec1" },
+  "components": { "strike": "strip", "reveal": "tear" }
+}

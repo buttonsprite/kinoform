@@ -1,0 +1,1243 @@
+{
+  "id": "punchline@1.0.0",
+  "name": "接个梗",
+  "layout": "variety",
+  "colors": {
+    "paper": "#fff9e7",
+    "ink": "#181b1c",
+    "accent": "#ff613f",
+    "spot": "#e4ff47"
+  },
+  "mint": "#9ddfd2",
+  "lilac": "#b5aeff",
+  "typography": "中文粗黑体，手写感批注，优先短句。普通对白与夸张花字分开。",
+  "rhythm": "话说完再接反应。主画面出现结果后让出视线。转场盖满时换镜头。",
+  "voice": "口语、短停顿，反问有起伏，揭晓后留一拍。人声由项目提供。",
+  "defaultTechnique": "笑点换词",
+  "assets": [
+    {
+      "id": "title.hit",
+      "name": "砰，落字",
+      "type": "花字",
+      "text": "不够热闹？",
+      "alt": "",
+      "max": 7,
+      "duration": 1.8,
+      "usage": "一句意外的反馈刚出现，逐字落下来，给观众读完再走。",
+      "terms": "",
+      "references": [
+        "A05",
+        "A07"
+      ]
+    },
+    {
+      "id": "title.marker",
+      "name": "荧光划重点",
+      "type": "花字",
+      "text": "看这里",
+      "alt": "",
+      "max": 9,
+      "duration": 1.7,
+      "usage": "一行里只有一个重点，马克笔跟着词走。",
+      "terms": "",
+      "references": [
+        "A07",
+        "A14"
+      ]
+    },
+    {
+      "id": "title.swap",
+      "name": "临时改口",
+      "type": "花字",
+      "text": "全都加上",
+      "alt": "等一下！",
+      "max": 6,
+      "duration": 2.5,
+      "usage": "前后有明确转折。划掉猜测再揭答案，别改写别人的原话。",
+      "terms": "",
+      "references": [
+        "A11",
+        "A12"
+      ]
+    },
+    {
+      "id": "title.bubble",
+      "name": "旁白气泡",
+      "type": "花字",
+      "text": "你看见了吗",
+      "alt": "",
+      "max": 9,
+      "duration": 2,
+      "usage": "补一句心里话，气泡尖角朝向说话人，台词开始就撤。",
+      "terms": "",
+      "references": [
+        "A14",
+        "B03"
+      ]
+    },
+    {
+      "id": "title.seal",
+      "name": "确认章",
+      "type": "花字",
+      "text": "收到",
+      "alt": "",
+      "max": 5,
+      "duration": 1.6,
+      "usage": "一个动作确实完成后落印。未经确认时不用。",
+      "terms": "",
+      "references": [
+        "B08"
+      ]
+    },
+    {
+      "id": "sticker.hmm",
+      "name": "疑惑",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.7,
+      "usage": "停顿处补一个疑问。主角表情已很清楚时略过。",
+      "terms": "",
+      "references": [
+        "B03",
+        "A06"
+      ]
+    },
+    {
+      "id": "sticker.cheer",
+      "name": "欢呼",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.6,
+      "usage": "信息揭晓后补一拍回应，下一句开始前退场。",
+      "terms": "",
+      "references": [
+        "B20"
+      ]
+    },
+    {
+      "id": "sticker.wait",
+      "name": "咖啡还在冒泡",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 2.2,
+      "usage": "真实等待时让热气升起，进度恢复时消失。",
+      "terms": "",
+      "references": [
+        "B03"
+      ]
+    },
+    {
+      "id": "sticker.click",
+      "name": "手套点一下",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.5,
+      "usage": "按钮一时找不到时点一下，真实操作发生前撤开。",
+      "terms": "",
+      "references": [
+        "A03"
+      ]
+    },
+    {
+      "id": "sticker.note",
+      "name": "夹一张便签",
+      "type": "贴纸",
+      "text": "待改",
+      "alt": "",
+      "max": 4,
+      "duration": 2,
+      "usage": "留一句短评或状态，别压住关键数字。",
+      "terms": "",
+      "references": [
+        "A05",
+        "B07"
+      ]
+    },
+    {
+      "id": "fx.ring",
+      "name": "红笔圈一下",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.5,
+      "usage": "圈一个已经出现在画面里的目标，目标移动后及时撤。",
+      "terms": "",
+      "references": [
+        "A07"
+      ]
+    },
+    {
+      "id": "fx.pointer",
+      "name": "手绘弯箭头",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.6,
+      "usage": "从空白处引到控件，箭头尖对准目标边缘。",
+      "terms": "",
+      "references": [
+        "A03",
+        "A27"
+      ]
+    },
+    {
+      "id": "fx.rays",
+      "name": "漫画集中线",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.95,
+      "usage": "惊讶或揭晓的一拍，保留中央可读区。",
+      "terms": "",
+      "references": [
+        "B14",
+        "B18"
+      ]
+    },
+    {
+      "id": "fx.glint",
+      "name": "星芒亮两下",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.12,
+      "usage": "结果出现时沿边缘闪过，避免反复闪烁。",
+      "terms": "",
+      "references": [
+        "B18"
+      ]
+    },
+    {
+      "id": "fx.focus",
+      "name": "取景框锁定",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.6,
+      "usage": "突出一个局部，四角向内收，内容保持原样。",
+      "terms": "",
+      "references": [
+        "A04"
+      ]
+    },
+    {
+      "id": "cut.tear",
+      "name": "撕纸翻页",
+      "type": "转场",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.86,
+      "usage": "从问题翻到下一次尝试，在纸面盖满时换底片。",
+      "terms": "",
+      "references": [
+        "A21",
+        "B08"
+      ]
+    },
+    {
+      "id": "cut.key",
+      "name": "按键合拢",
+      "type": "转场",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.8,
+      "usage": "动作导致页面切换。两块键帽咬合时切镜。",
+      "terms": "",
+      "references": [
+        "B08",
+        "B19"
+      ]
+    },
+    {
+      "id": "cut.ink",
+      "name": "墨点漫开",
+      "type": "转场",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.78,
+      "usage": "从一个念头进入另一个场景，在墨点覆盖全屏时切。",
+      "terms": "",
+      "references": [
+        "A24"
+      ]
+    },
+    {
+      "id": "cut.swipe",
+      "name": "荧光刷屏",
+      "type": "转场",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.7,
+      "usage": "连续的前后对照，用三笔错时划过。",
+      "terms": "",
+      "references": [
+        "B05",
+        "B07"
+      ]
+    },
+    {
+      "id": "caption.line",
+      "name": "对白字幕",
+      "type": "字幕",
+      "text": "画面好像不够热闹",
+      "alt": "",
+      "max": 17,
+      "duration": 2.5,
+      "usage": "只交代这句对话，读完随话题切换。",
+      "terms": "",
+      "references": [
+        "A17",
+        "B22"
+      ]
+    },
+    {
+      "id": "caption.tag",
+      "name": "人名条",
+      "type": "字幕",
+      "text": "小搭档",
+      "alt": "",
+      "max": 8,
+      "duration": 2.5,
+      "usage": "角色初次出现时标身份，认得出后别常驻。",
+      "terms": "",
+      "references": [
+        "A09",
+        "B10"
+      ]
+    },
+    {
+      "id": "sticker.idea",
+      "name": "有主意",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.8,
+      "usage": "灵感出现的一拍亮灯。等操作开始就让出主画面。",
+      "terms": "反应 灵感 想到 灯泡 思路",
+      "references": []
+    },
+    {
+      "id": "sticker.freeze",
+      "name": "无语",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.9,
+      "usage": "荒唐结果后停一拍，三点依次出现。原话还没说完就先别加。",
+      "terms": "反应 失败 翻车 停顿 尴尬",
+      "references": []
+    },
+    {
+      "id": "sticker.sleep",
+      "name": "犯困",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 2.4,
+      "usage": "等待渲染或深夜改稿时短暂打盹，结果一出来就收。",
+      "terms": "反应 等待 加班 熬夜 疲惫",
+      "references": []
+    },
+    {
+      "id": "sticker.shock",
+      "name": "震惊",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.2,
+      "usage": "结果与预期有落差时用惊叹号接一拍。别挡住结果本身。",
+      "terms": "反应 意外 惊讶 翻车",
+      "references": []
+    },
+    {
+      "id": "sticker.inspect",
+      "name": "细看",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 2,
+      "usage": "要复盘细节时举起放大镜，随即把位置留给真实细节。",
+      "terms": "反应 检查 找茬 对比 放大镜",
+      "references": []
+    },
+    {
+      "id": "sticker.folder",
+      "name": "文件入袋",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.65,
+      "usage": "文件确实保存后，纸张落进文件夹。不能替代成功提示。",
+      "terms": "录屏 文件 归档 导出 结果",
+      "references": []
+    },
+    {
+      "id": "title.burst",
+      "name": "漫画爆点",
+      "type": "花字",
+      "text": "翻车了",
+      "alt": "",
+      "max": 6,
+      "duration": 1.45,
+      "usage": "意外出现后，先让人看到证据，再落一句短评。",
+      "terms": "反应 出错 失败 反转",
+      "references": [
+        "A05"
+      ]
+    },
+    {
+      "id": "title.typing",
+      "name": "指令打字机",
+      "type": "花字",
+      "text": "帮我改一版",
+      "alt": "",
+      "max": 11,
+      "duration": 2.5,
+      "usage": "展示给 AI 的短指令，按字出现。只保留这一次要改的内容。",
+      "terms": "开场 提示词 输入 AI 对话",
+      "references": []
+    },
+    {
+      "id": "title.versus",
+      "name": "前后对照",
+      "type": "花字",
+      "text": "改前",
+      "alt": "改后",
+      "max": 5,
+      "duration": 2.3,
+      "usage": "两个版本同时出现时左右各放一个标签，跟画面顺序保持一致。",
+      "terms": "对比 前后 评测 改稿",
+      "references": [
+        "B11"
+      ]
+    },
+    {
+      "id": "title.flip",
+      "name": "翻牌揭晓",
+      "type": "花字",
+      "text": "猜猜看",
+      "alt": "一遍过",
+      "max": 6,
+      "duration": 2.5,
+      "usage": "先给问题再翻到答案。等观众读完前半句才翻。",
+      "terms": "反转 结果 揭晓 问答",
+      "references": [
+        "B13"
+      ]
+    },
+    {
+      "id": "fx.tap",
+      "name": "点击波纹",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.8,
+      "usage": "录屏点下的瞬间，从真实点击位置向外扩两圈。",
+      "terms": "录屏 操作 鼠标 点击",
+      "references": []
+    },
+    {
+      "id": "fx.check",
+      "name": "绿笔打勾",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.1,
+      "usage": "确认通过或任务完成后画勾，别遮住被确认的文字。",
+      "terms": "结果 通过 成功 检查",
+      "references": []
+    },
+    {
+      "id": "fx.reject",
+      "name": "红笔打叉",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.05,
+      "usage": "指明已经确认的错误项，两笔画完后切到修正。",
+      "terms": "失败 否决 改稿 错误",
+      "references": []
+    },
+    {
+      "id": "fx.underline",
+      "name": "双笔下划线",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.6,
+      "usage": "在原片文字下方划两笔。上方留白给已有文字。",
+      "terms": "录屏 标记 重点 引用",
+      "references": []
+    },
+    {
+      "id": "fx.drag",
+      "name": "鼠标拖放",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 1.7,
+      "usage": "用虚线示意向右拖动，操作演示中对齐真实的起点和终点。",
+      "terms": "录屏 鼠标 手势 教程 操作",
+      "references": []
+    },
+    {
+      "id": "cut.tabs",
+      "name": "索引卡翻页",
+      "type": "转场",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.94,
+      "usage": "从一个任务转到另一个任务。索引卡向上叠满时切画面。",
+      "terms": "换场 章节 切换 文件",
+      "references": []
+    },
+    {
+      "id": "cut.star",
+      "name": "领口星放大",
+      "type": "转场",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.83,
+      "usage": "从工位转到成果时，让领口同款四角星铺满画面再缩回。",
+      "terms": "换场 开场 结果 亮相",
+      "references": [
+        "B19"
+      ]
+    },
+    {
+      "id": "cut.strip",
+      "name": "胶带封场",
+      "type": "转场",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 0.87,
+      "usage": "前后版本切换时，斜纹胶带从两侧封住切点。",
+      "terms": "换场 对比 反转 改稿",
+      "references": []
+    },
+    {
+      "id": "caption.step",
+      "name": "步骤路签",
+      "type": "字幕",
+      "text": "选中图层",
+      "alt": "01",
+      "max": 9,
+      "duration": 2.35,
+      "usage": "讲解连续的录屏操作时，左边放步骤号，右边只写动作。",
+      "terms": "录屏 章节 教程 步骤 开场",
+      "references": [
+        "A16"
+      ]
+    },
+    {
+      "id": "caption.keys",
+      "name": "快捷键帽",
+      "type": "字幕",
+      "text": "⌘ + S",
+      "alt": "",
+      "max": 12,
+      "duration": 1.95,
+      "usage": "在真实按键时显示组合键，用 + 分隔最多三个键名。",
+      "terms": "录屏 操作 快捷键 教程",
+      "references": []
+    },
+    {
+      "id": "caption.comment",
+      "name": "同事批注",
+      "type": "字幕",
+      "text": "这版好像太快了",
+      "alt": "同事",
+      "max": 13,
+      "duration": 2.65,
+      "usage": "需要保留反馈原话时标清说话人，切回自己的判断前撤。",
+      "terms": "对话 反馈 改稿 引用",
+      "references": [
+        "A09"
+      ]
+    },
+    {
+      "id": "sticker.reaction",
+      "name": "反应小圆窗",
+      "type": "贴纸",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 2.2,
+      "usage": "把创作者的疑惑放到主动作旁边。主画面能交代这个反应时撤窗，别替别人表态。",
+      "terms": "小窗 接话 综艺 画中画 反应窗 角色",
+      "references": [
+        "A10",
+        "A13"
+      ]
+    },
+    {
+      "id": "fx.callout",
+      "name": "提示放大框",
+      "type": "特效",
+      "text": "✓ 导出成功",
+      "alt": "",
+      "max": 10,
+      "duration": 2.45,
+      "usage": "用原提示的文字，框放在目标左上方，箭头指向原处。结果能从主画面读清就退场。",
+      "terms": "小窗 录屏 导出 局部放大 提示框 状态 批注",
+      "references": []
+    },
+    {
+      "id": "fx.selection",
+      "name": "圈定片段",
+      "type": "特效",
+      "text": "",
+      "alt": "",
+      "max": 0,
+      "duration": 2.1,
+      "usage": "把框对准胶片条中间想留的几秒。两端合拢，红色播放头扫过后，切到选中的片段。",
+      "terms": "选段 剪辑 入点 出点 高光 片段 时间线 拖动 旅行 录屏",
+      "references": []
+    }
+  ],
+  "techniques": [
+    {
+      "name": "反应小窗",
+      "question": "主镜头里看不到谁的反应？",
+      "when": "主动作得继续，画外那个人的表情也值得看。",
+      "action": "从同一场景选对应反应，避开脸和字幕。小窗可以跨一次主镜头切换。",
+      "stop": "主画面能看清同一个人的表情，或反应结束就撤。没有可信的对应镜头就跳过。",
+      "references": [
+        "A06",
+        "A10",
+        "A13",
+        "A02",
+        "A15"
+      ],
+      "layers": {
+        "caption": "caption.line",
+        "title": "title.bubble",
+        "sticker": "sticker.reaction",
+        "fx": "fx.pointer",
+        "cut": "cut.tabs"
+      }
+    },
+    {
+      "name": "反应切镜",
+      "question": "一句话说完，下一镜给谁？",
+      "when": "话或动作有了落点，观众有空去看别人的反应。",
+      "action": "先找表情或动作有明显变化的人。需要交代全场气氛时，先给群像再切近。",
+      "stop": "反应做完或下一个关键动作开始就回主画面。不要错接别的时刻的表情。",
+      "references": [
+        "A08",
+        "A20",
+        "A28",
+        "B20"
+      ],
+      "layers": {
+        "caption": "caption.tag",
+        "title": "title.hit",
+        "sticker": "sticker.freeze",
+        "fx": "fx.rays",
+        "cut": "cut.key"
+      }
+    },
+    {
+      "name": "人物花字与贴图",
+      "question": "短评到底在说谁？",
+      "when": "一个词或小符号能帮观众把某个反应和人物对上。",
+      "action": "找人物头侧、两人之间或小窗内的空位，文字跟随它所指的人。",
+      "stop": "指向变得含糊、手势要经过或表情已结束时撤。",
+      "references": [
+        "A03",
+        "A05",
+        "A07",
+        "A14",
+        "B03"
+      ],
+      "layers": {
+        "caption": "caption.comment",
+        "title": "title.bubble",
+        "sticker": "sticker.hmm",
+        "fx": "fx.ring",
+        "cut": "cut.swipe"
+      }
+    },
+    {
+      "name": "笑点换词",
+      "question": "字幕会提前说破包袱吗？",
+      "when": "一句话中先出现预期，紧接着才揭晓。",
+      "action": "按内容顺序分两次出字。花字与重复的对白条错开显示。",
+      "stop": "揭晓的词读完就撤，留一拍看反应。保留准确字幕，不编造说过的话。",
+      "references": [
+        "A11",
+        "A12"
+      ],
+      "layers": {
+        "caption": "caption.line",
+        "title": "title.swap",
+        "sticker": "sticker.shock",
+        "fx": "fx.glint",
+        "cut": null
+      }
+    },
+    {
+      "name": "姓名与字幕",
+      "question": "观众能认出正在说话的人吗？",
+      "when": "多人轮流发言，画面还会切给听的人。",
+      "action": "姓名跟着实际发言人，台词放在稳定位置。人物关系清楚时用简式对白。",
+      "stop": "姓名不再帮助辨认就撤名牌。不要把画面里的人直接当成说话人。",
+      "references": [
+        "A09",
+        "A17",
+        "B10",
+        "B22"
+      ],
+      "layers": {
+        "caption": "caption.tag",
+        "title": "title.marker",
+        "sticker": null,
+        "fx": null,
+        "cut": null
+      }
+    },
+    {
+      "name": "多人对话",
+      "question": "要听不同答案，还是看彼此关系？",
+      "when": "同一问题有多个回答，或对话的来回本身有信息。",
+      "action": "同题回答可接短句，对照表情可分屏，交谈可用留肩正反打交代视线。",
+      "stop": "转到单人讲述就收回分屏。没核实对话关系时避免拼成一问一答。",
+      "references": [
+        "A01",
+        "B01",
+        "B02"
+      ],
+      "layers": {
+        "caption": "caption.comment",
+        "title": "title.versus",
+        "sticker": "sticker.hmm",
+        "fx": null,
+        "cut": null
+      }
+    },
+    {
+      "name": "动作衔接",
+      "question": "谁接手、何时完成，能一眼看清吗？",
+      "when": "动作需要跨人物、跨区域，或操作结果容易被漏掉。",
+      "action": "先让起点和落点同时入画。观众需要看手部或细节时，再用近景补足。",
+      "stop": "等关键动作落地、结果看清再切。全景太远时优先保证动作可读。",
+      "references": [
+        "A04",
+        "A18",
+        "A19",
+        "B04"
+      ],
+      "layers": {
+        "caption": "caption.keys",
+        "title": "title.seal",
+        "sticker": "sticker.click",
+        "fx": "fx.tap",
+        "cut": "cut.key"
+      }
+    },
+    {
+      "name": "空间交代",
+      "question": "观众知道接下来往哪看吗？",
+      "when": "人物将从一侧进场，或者场景由台前换到幕后。",
+      "action": "先把入口、站位和移动方向放在一个宽画面里。可用前后景交代空间。",
+      "stop": "目标已入画且容易辨认时就切近。没有位置变化时不必反复给全景。",
+      "references": [
+        "A27",
+        "A29",
+        "B09"
+      ],
+      "layers": {
+        "caption": "caption.step",
+        "title": "title.marker",
+        "sticker": "sticker.inspect",
+        "fx": "fx.focus",
+        "cut": null
+      }
+    },
+    {
+      "name": "回看与插叙",
+      "question": "这是什么时候、哪段作品？",
+      "when": "现场和回放交错，离开主角后作品来源容易混淆。",
+      "action": "用稳定的画框、日期或作品签交代来源，内部切镜时保留必要标识。",
+      "stop": "回到当下就撤掉回放标识。来源不明时不推断日期或片名。",
+      "references": [
+        "A16",
+        "A21",
+        "A22",
+        "A23",
+        "B21"
+      ],
+      "layers": {
+        "caption": "caption.step",
+        "title": "title.hit",
+        "sticker": "sticker.note",
+        "fx": null,
+        "cut": "cut.tear"
+      }
+    },
+    {
+      "name": "跨场转场",
+      "question": "跨场景时还能留下什么线索？",
+      "when": "两个场景有明确的物件、同一句话或共同主题。",
+      "action": "让一项线索跨过切点。其余画面可试叠化、从黑白切到彩色，或撤掉外框。",
+      "stop": "新场景已经认清时停止过渡。没有内容联系时直接切，不强行建立关联。",
+      "references": [
+        "A24",
+        "A25",
+        "B05"
+      ],
+      "layers": {
+        "caption": "caption.line",
+        "title": "title.hit",
+        "sticker": "sticker.idea",
+        "fx": null,
+        "cut": "cut.ink"
+      }
+    },
+    {
+      "name": "连续亮相",
+      "question": "一组对象如何连起来又能分清？",
+      "when": "人物或产品有共同背景，每个又有不同的动作。",
+      "action": "保留相近构图，每次只换一个主体。文字避开当前动作，最后用一个收束动作结束。",
+      "stop": "最后一项展示完整后停。某项需要解释时放慢，不按统一拍数截断。",
+      "references": [
+        "B06",
+        "B07",
+        "B08"
+      ],
+      "layers": {
+        "caption": "caption.tag",
+        "title": "title.typing",
+        "sticker": "sticker.cheer",
+        "fx": "fx.glint",
+        "cut": "cut.tabs"
+      }
+    },
+    {
+      "name": "双窗与卡片",
+      "question": "看作品时要不要同时看现场？",
+      "when": "回放和现场反应能互相补充，还需要知道看到列表哪一项。",
+      "action": "主窗负责内容，小窗给反应。两路独立选切点，列表项展开后回到原位。",
+      "stop": "反应已结束就收起小窗。手机上两边都看不清时改成先后全屏。",
+      "references": [
+        "B11",
+        "B12",
+        "B13",
+        "B15",
+        "B16"
+      ],
+      "layers": {
+        "caption": "caption.comment",
+        "title": "title.versus",
+        "sticker": "sticker.reaction",
+        "fx": "fx.underline",
+        "cut": null
+      }
+    },
+    {
+      "name": "倒数与揭晓",
+      "question": "等结果时，哪些数字该动？",
+      "when": "观众知道在等什么，画面有真实的时间或数值变化。",
+      "action": "等待时给相关人物，揭晓时固定参照项，仅更新变化项。真实倒数可以贯穿切镜。",
+      "stop": "数字落定并读得清再切人。不要生成假的进度、倒数或数据。",
+      "references": [
+        "A26",
+        "B23",
+        "B24"
+      ],
+      "layers": {
+        "caption": "caption.line",
+        "title": "title.flip",
+        "sticker": "sticker.shock",
+        "fx": "fx.rays",
+        "cut": null
+      }
+    },
+    {
+      "name": "主体展示与匹配剪辑",
+      "question": "怎样把视线从图形带到实物？",
+      "when": "需要让观众记住一个主体，且下一镜有对应物。",
+      "action": "弱化背景，主体移动、标题保持可读。切到实景时尽量对齐位置和轮廓。",
+      "stop": "观众看清实物就结束强调。没有真实角度素材时不要补造产品背面。",
+      "references": [
+        "B14",
+        "B17",
+        "B18",
+        "B19"
+      ],
+      "layers": {
+        "caption": "caption.step",
+        "title": "title.marker",
+        "sticker": "sticker.inspect",
+        "fx": "fx.focus",
+        "cut": "cut.swipe"
+      }
+    },
+    {
+      "name": "合影与预告",
+      "question": "一段结束后，怎么带出下一段？",
+      "when": "集体动作有明确终点，还要接一段新内容。",
+      "action": "选动作到位的瞬间接合影，预告信息单独摆放。换到下一段及时更换标识。",
+      "stop": "合影可读后再转场。没有确定的安排就略去预告。",
+      "references": [
+        "B25",
+        "B26",
+        "B27"
+      ],
+      "layers": {
+        "caption": "caption.tag",
+        "title": "title.burst",
+        "sticker": "sticker.cheer",
+        "fx": "fx.glint",
+        "cut": "cut.star"
+      }
+    },
+    {
+      "name": "片尾信息",
+      "question": "片尾还需要观众做什么？",
+      "when": "还有来源、合作信息、名单或操作演示需要展示。",
+      "action": "按内容归属分区。保留一个清楚的操作示例和必要的标识。",
+      "stop": "观众读完或看完操作就收尾。没有合作关系时不暗示背书。",
+      "references": [
+        "B28",
+        "B29",
+        "B30"
+      ],
+      "layers": {
+        "caption": "caption.line",
+        "title": "title.seal",
+        "sticker": "sticker.folder",
+        "fx": "fx.check",
+        "cut": "cut.strip"
+      }
+    }
+  ],
+  "observations": [
+    {
+      "id": "A01",
+      "timecode": "01:36-01:46",
+      "technique": "多人短句接力"
+    },
+    {
+      "id": "A02",
+      "timecode": "01:38-01:42",
+      "technique": "反应小窗跨切点保留"
+    },
+    {
+      "id": "A03",
+      "timecode": "01:39-01:41",
+      "technique": "小窗内的手掌贴图"
+    },
+    {
+      "id": "A04",
+      "timecode": "02:08",
+      "technique": "动作细节特写"
+    },
+    {
+      "id": "A05",
+      "timecode": "04:17",
+      "technique": "人物旁单字点题"
+    },
+    {
+      "id": "A06",
+      "timecode": "06:42",
+      "technique": "第三人圆形反应窗"
+    },
+    {
+      "id": "A07",
+      "timecode": "06:42",
+      "technique": "头顶标签与局部着色"
+    },
+    {
+      "id": "A08",
+      "timecode": "06:42-06:48",
+      "technique": "切观众再回发言人"
+    },
+    {
+      "id": "A09",
+      "timecode": "06:45-06:48",
+      "technique": "姓名和对白分区"
+    },
+    {
+      "id": "A10",
+      "timecode": "06:48-06:51",
+      "technique": "侧边滑入反应窗"
+    },
+    {
+      "id": "A11",
+      "timecode": "06:48-06:50",
+      "technique": "先抛错词，再换正词"
+    },
+    {
+      "id": "A12",
+      "timecode": "06:48-06:53",
+      "technique": "对白条与笑点花字交替"
+    },
+    {
+      "id": "A13",
+      "timecode": "06:49-06:52",
+      "technique": "主镜头看清同一个人时撤窗"
+    },
+    {
+      "id": "A14",
+      "timecode": "06:51-06:54",
+      "technique": "把字放在两人之间"
+    },
+    {
+      "id": "A15",
+      "timecode": "14:14",
+      "technique": "反应窗随构图换角"
+    },
+    {
+      "id": "A16",
+      "timecode": "26:03",
+      "technique": "用两层时间标签交代插叙"
+    },
+    {
+      "id": "A17",
+      "timecode": "30:05",
+      "technique": "表演段的简式对白"
+    },
+    {
+      "id": "A18",
+      "timecode": "46:28-46:35",
+      "technique": "动作未完先切全景"
+    },
+    {
+      "id": "A19",
+      "timecode": "46:30-46:34",
+      "technique": "给连续动作留完整一拍"
+    },
+    {
+      "id": "A20",
+      "timecode": "49:20-49:29",
+      "technique": "从群体反应收至个人"
+    },
+    {
+      "id": "A21",
+      "timecode": "01:02:35",
+      "technique": "后台片段单独装框"
+    },
+    {
+      "id": "A22",
+      "timecode": "01:05:32",
+      "technique": "作品竖签配小角色"
+    },
+    {
+      "id": "A23",
+      "timecode": "01:08:29",
+      "technique": "回看片段标来源"
+    },
+    {
+      "id": "A24",
+      "timecode": "01:11:22-01:11:31",
+      "technique": "人脸叠化到道具"
+    },
+    {
+      "id": "A25",
+      "timecode": "01:11:31-01:11:34",
+      "technique": "用同一句字幕接回现场"
+    },
+    {
+      "id": "A26",
+      "timecode": "01:33:44-01:33:49",
+      "technique": "倒数跨镜头连续推进"
+    },
+    {
+      "id": "A27",
+      "timecode": "01:33:49-01:33:55",
+      "technique": "预告入场后先让观众看入口"
+    },
+    {
+      "id": "A28",
+      "timecode": "01:41:16",
+      "technique": "用观众近景补充情绪"
+    },
+    {
+      "id": "A29",
+      "timecode": "01:46:22",
+      "technique": "近景人物遮挡交代后台纵深"
+    },
+    {
+      "id": "B01",
+      "timecode": "00:00-00:04",
+      "technique": "三人等宽竖分屏"
+    },
+    {
+      "id": "B02",
+      "timecode": "00:03-00:11",
+      "technique": "前景留肩的正反打"
+    },
+    {
+      "id": "B03",
+      "timecode": "00:10",
+      "technique": "头侧加载符号"
+    },
+    {
+      "id": "B04",
+      "timecode": "02:11-02:14",
+      "technique": "化妆细节连续切近"
+    },
+    {
+      "id": "B05",
+      "timecode": "02:13-02:16",
+      "technique": "黑白准备段切到彩色亮相"
+    },
+    {
+      "id": "B06",
+      "timecode": "02:14-02:22",
+      "technique": "同一个红幕连续换人"
+    },
+    {
+      "id": "B07",
+      "timecode": "02:16-02:21",
+      "technique": "随构图调整标题位置"
+    },
+    {
+      "id": "B08",
+      "timecode": "02:20-02:23",
+      "technique": "合帘落字收尾"
+    },
+    {
+      "id": "B09",
+      "timecode": "03:40",
+      "technique": "斜俯全场交代位置"
+    },
+    {
+      "id": "B10",
+      "timecode": "07:41",
+      "technique": "说话人不在画面时保留署名"
+    },
+    {
+      "id": "B11",
+      "timecode": "24:03-24:06",
+      "technique": "提名总览切到主片与反应双窗"
+    },
+    {
+      "id": "B12",
+      "timecode": "24:04-24:11",
+      "technique": "两扇窗分别切镜头"
+    },
+    {
+      "id": "B13",
+      "timecode": "24:10-24:15",
+      "technique": "作品缩回卡位再揭下一项"
+    },
+    {
+      "id": "B14",
+      "timecode": "28:41",
+      "technique": "奖杯居中配交叉光束"
+    },
+    {
+      "id": "B15",
+      "timecode": "30:37",
+      "technique": "双窗之外单留一行说明"
+    },
+    {
+      "id": "B16",
+      "timecode": "35:20",
+      "technique": "提名人像与同场反应并置"
+    },
+    {
+      "id": "B17",
+      "timecode": "39:37-39:43",
+      "technique": "从主持人切到虚焦舞台上的奖杯"
+    },
+    {
+      "id": "B18",
+      "timecode": "39:42-39:46",
+      "technique": "主体转动，字与星光分层"
+    },
+    {
+      "id": "B19",
+      "timecode": "39:45-39:48",
+      "technique": "图形主体接回舞台同位置实物"
+    },
+    {
+      "id": "B20",
+      "timecode": "44:21-44:32",
+      "technique": "公布后留住一整段反应"
+    },
+    {
+      "id": "B21",
+      "timecode": "47:03",
+      "technique": "历史作品单大窗回看"
+    },
+    {
+      "id": "B22",
+      "timecode": "49:20",
+      "technique": "正式致辞使用轻量文字条"
+    },
+    {
+      "id": "B23",
+      "timecode": "58:21-58:30",
+      "technique": "揭分前来回切不同等待者"
+    },
+    {
+      "id": "B24",
+      "timecode": "58:29-58:36",
+      "technique": "定住旧分，只滚动新增分"
+    },
+    {
+      "id": "B25",
+      "timecode": "01:03:04-01:03:08",
+      "technique": "一句口播配独立预告条"
+    },
+    {
+      "id": "B26",
+      "timecode": "01:03:08-01:03:13",
+      "technique": "闪光落成缓慢偏转的合影"
+    },
+    {
+      "id": "B27",
+      "timecode": "01:03:13-01:03:16",
+      "technique": "预告角标与竖向信息条并行"
+    },
+    {
+      "id": "B28",
+      "timecode": "01:05:26",
+      "technique": "合作内容另设展示边框"
+    },
+    {
+      "id": "B29",
+      "timecode": "01:07:11",
+      "technique": "外部推荐独立标记"
+    },
+    {
+      "id": "B30",
+      "timecode": "01:08:35",
+      "technique": "片尾名单和操作演示并排"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "reveal@1.0.0",
+  "author": "剪辑间",
+  "name": "先猜再揭晓",
+  "kind": "reveal",
+  "fps": 24,
+  "frames": 120,
+  "cue": { "strike": 32, "reveal": 46, "hold": 65 },
+  "fields": {
+    "topic": { "label": "栏目", "max": 10 },
+    "guess": { "label": "先猜", "max": 10 },
+    "answer": { "label": "揭晓", "max": 10 }
+  }
+}

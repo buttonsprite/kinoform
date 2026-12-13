@@ -1,0 +1,17 @@
+{
+  "origin": { "x": 0.3, "y": 0.48, "width": 0.35, "angle": -0.09 },
+  "target": [
+    { "at": 0, "x": 0.74, "y": 0.53, "width": 0.14, "angle": 0.08 }
+  ],
+  "form": {
+    "component": "dock@1",
+    "enter": 0.1,
+    "land": 0.65,
+    "takeover": 0.76,
+    "curve": "smooth",
+    "arc": 0.11,
+    "corner": 0.05,
+    "finish": "paper",
+    "path": [{ "t": 0.4, "x": 0, "y": -0.01, "turn": 0.07, "zoom": 1.08 }]
+  }
+}

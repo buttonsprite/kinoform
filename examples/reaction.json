@@ -1,0 +1,15 @@
+{
+  "project": "punchline@1.0.0",
+  "look": {
+    "technique": "反应小窗",
+    "layers": {
+      "cut": "cut.tear",
+      "fx": "fx.glint"
+    }
+  },
+  "set": {
+    "topic": "就差一个小改动",
+    "guess": "五分钟？",
+    "answer": "周一见！"
+  }
+}
