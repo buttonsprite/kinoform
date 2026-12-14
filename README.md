@@ -6,11 +6,11 @@
 
 [打开工作台](https://buttonsprite.github.io/kinoform/) · [让 Codex 或 Antigravity 剪片](./docs/agent.md) · [下载离线版](https://github.com/buttonsprite/kinoform/releases/latest/download/KinoForm.html) · [试用反馈](https://github.com/buttonsprite/kinoform/issues/new?template=trial.yml) · [English](./docs/en.md) · [MIT](./LICENSE)
 
-![KinoForm 工作台，导入素材或先改一条样片](./docs/workbench.jpg)
+![KinoForm 工作台，四种剪法与分镜](./docs/workbench.jpg)
 
 ## 从哪里开始
 
-- **想先试一条视频。** 用桌面 Chrome 打开工作台，选《接个梗》改一句对白，或选《末班车之后》写一个像素故事。可以直接导出 MP4，无需账号。
+- **想先试一条视频。** 用桌面 Chrome 打开《谁动了布丁》，比较四种剪法，点「换片」放入自己的素材。也可以选《末班车之后》写一个像素故事。无需注册。
 - **已经有喜欢的参考片。** 在「风格」里点「拆解参考片」，查看主画面、字幕、花字、贴纸、动效、转场和声音。核对需要的部分，保存为自己的风格。
 - **想复用一段运动。** 在「镜头」里打开「主体归位」。选择图片和录屏，把大图缩回相册缩略图。给落地时刻加一道跟随目标的闪光。下一期重新选图和落点。[镜头教程](./docs/scenes.md)
 
@@ -75,10 +75,14 @@ node src/cli.ts film render .local/edit.film.json .local/final.mp4
 
 | 样片 | 可以改什么 | 下次如何接着做 |
 | --- | --- | --- |
-| [接个梗](https://buttonsprite.github.io/kinoform/samples.html) · 横版综艺短剧 | 换三句对白，从 45 个动效、16 组搭配中选择。默认无声。[导出单个动效](./docs/punchline.md) | 「保存参数」下载 JSON |
+| [谁动了布丁](https://buttonsprite.github.io/kinoform/?demo=comedy) · 横版四镜 | [综艺反应](https://buttonsprite.github.io/kinoform/?demo=comedy)、[证据推理](https://buttonsprite.github.io/kinoform/?demo=case)、[对称喜剧](https://buttonsprite.github.io/kinoform/?demo=chapter)、[红黑漫画](https://buttonsprite.github.io/kinoform/?demo=rush)共用同一组素材 | 「保存工程」保留分镜和文字，「导出风格文件」带走剪法 |
 | [末班车之后](https://buttonsprite.github.io/kinoform/night.html) · 竖版 8-bit 故事 | 用 / 分镜，调整时间、天气和拟音，替换电脑里的录屏或加入口播。[用本地 Agent 排镜](./docs/agent.md#像素故事) | 「保存项目」下载含所选素材的 .night.json |
 
-在首页点「打开工程」可以重新载入这两种文件。想和自己的素材一起剪，先保存样片参数，再点「加入时间线」。工作台会把样片合成为一条 MP4，按切点分段。对白和动效在样片里改，镜头顺序和时长在时间线上改。保存主工程时，请同时点「保存样片原文件」，重开时一起选中工程 JSON 和原片。
+[四种剪法和 Agent 用法](./docs/directions.md)包含视觉、动效、声音、剪辑和叙事的规则。综艺元素还可以[独立导出](./docs/punchline.md)。
+
+《谁动了布丁》直接在主时间线上编辑。点击「打开工程」可重新载入 JSON。你自己添加的原片需另行保留。
+
+《末班车之后》有独立的像素编辑器。先保存像素项目，再点「加入时间线」即可合成 MP4 并按切点分段。请同时点「保存样片原文件」，重开时一起选中主工程 JSON 和原片。
 
 [告诉我们第一次剪片时卡在哪一步](https://github.com/buttonsprite/kinoform/issues/new?template=trial.yml)。GitHub 反馈公开可见，请勿附原片或工程。
 

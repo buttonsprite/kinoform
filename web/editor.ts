@@ -1,3 +1,18 @@
+import { sampleCopy, originals, bundled, drawChoices } from './pudding.ts'
+import {
+  roles,
+  roleNames,
+  sounds,
+  soundNames,
+  modes,
+  recipes,
+  beatSpec,
+  roleAt,
+  type Beat,
+  type Direction,
+  type Mode,
+} from '../src/direction.ts'
+import { stage, canStage, preset } from '../src/stage.ts'
 import { templates } from './samples.ts'
 import { applyRoutine, routineSpec } from '../src/graphics.ts'
 import { rememberRoutine } from '../src/graphics.ts'
@@ -33,7 +48,6 @@ import { type Footage, type Media, closeMedia, inspect, still, analyse } from '.
 import { agent, download, importFiles, speech, rough } from './film-api.ts'
 import { exportFilm, checkSources } from './export-film.ts'
 import { Player } from './playback.ts'
-import { mp4 } from './encode.ts'
 import { stylePreview, compositor } from './composite.ts'
 
 const el = (id: string) => document.getElementById(id)!
@@ -186,6 +200,7 @@ export function mount(kit: Bundle, release: string) {
     .querySelectorAll<HTMLButtonElement>('[data-tab]')
     .forEach((b) => (b.onclick = () => tab(b.dataset.tab!)))
   function tick(f: number) {
+    if (previewFrame !== f) previewFrame = undefined
     const t = total()
     put('seek', f)
     field('seek').style.setProperty('--progress', (100 * f) / Math.max(t - 1, 1) + '%')
@@ -636,6 +651,7 @@ export function mount(kit: Bundle, release: string) {
   click('cueSave', () => editEntry(false))
   click('cueDelete', () => editEntry(true))
   function updateClip() {
+    syncBeat()
     const c = clip()
     enabled()
     el('need').hidden = !!c
@@ -672,7 +688,238 @@ export function mount(kit: Bundle, release: string) {
       el('layersList').append(btn)
     }
   }
+  let previewFrame: number | undefined
+  function playFromPreview() {
+    const m = maybeFilm()
+    if (!player.running && previewFrame === player.frame) player.frame = 0
+    previewFrame = undefined
+    return player.play(m)
+  }
+  const poster = (m: Film) => Math.min(m.clips[0].out - m.clips[0].in - 1, 18)
+  const featured = (m: Film) => m.sources.every(bundled)
+  function chooseDirection(mode: Mode) {
+    try {
+      const before = maybeFilm()
+      const m = structuredClone(before)
+      sampleCopy(m, mode)
+      const style = preset(mode, m.style.ratio)
+      const arrange = featured(m) && canStage(m)
+      if (!featured(m)) style.fit = m.style.fit
+      const next = stage(m, style, arrange)
+      replace(next, arrange ? 0 : focus, arrange ? poster(next) : player.frame)
+      if (arrange) previewFrame = poster(next)
+      if (!arrange) say('已保留镜头顺序和时长。可在剪辑节奏里单独重排。')
+    } catch (e) {
+      say(e)
+    }
+  }
+  drawChoices(chooseDirection)
+  for (const mode of modes) {
+    const name = recipes[mode].story.order.map((r) => roleNames[r]).join(' → ')
+    sel('editOrder').add(new Option(name, mode))
+  }
+  sel('beatSound').add(new Option('随风格', ''))
+  for (const key of sounds) sel('beatSound').add(new Option(soundNames[key], key))
+  function syncDirection(s: FilmStyle) {
+    const d = s.direction
+    el('directionPanel').hidden = !movie
+    el('plain').hidden = el('stageOptions').hidden = !d
+    el('styleCard').hidden = !!d
+    for (const btn of el('directions').querySelectorAll('button')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.direction === d?.visual))
+    }
+    const script = el('script')
+    script.replaceChildren()
+    if (!movie || !d) return
+    el('intent').textContent = d.story.intent
+    put('motionLevel', d.motion.amount)
+    put('soundLevel', d.audio.gain)
+    put('editCut', d.edit.cut)
+    const order = sel('editOrder')
+    order.querySelector('[value="custom"]')?.remove()
+    const match = modes.find((mode) => recipes[mode].story.order.join() === d.story.order.join())
+    if (!match) order.add(new Option(d.story.order.map((r) => roleNames[r]).join(' → '), 'custom'))
+    put('editOrder', match ?? 'custom')
+    const speed = sel('editSpeed')
+    speed.querySelector('[value="custom"]')?.remove()
+    const factor = [1, 0.75, 1.3].find((f) =>
+      roles.every((r) => Math.round(f * recipes[d.visual].edit.lengths[r]) === d.edit.lengths[r]),
+    )
+    if (!factor) speed.add(new Option('保留自定时长', 'custom'))
+    put('editSpeed', factor ?? 'custom')
+    if (movie.clips.length <= 8)
+      for (const { i, c, start, end } of timeline(movie)) {
+        if (!c.beat) continue
+        const row = document.createElement('div')
+        const label = roleNames[c.beat.role]
+        const frame = start + Math.floor((end - start) * 0.65)
+        const show = button(label, () => {
+          void player.seek(maybeFilm(), frame)
+          tab('clip')
+        })
+        show.title = '调整这个镜头'
+        const input = document.createElement('input')
+        input.value = c.beat.text
+        input.placeholder = '输入花字'
+        input.setAttribute('aria-label', label + '花字')
+        input.maxLength = 24
+        input.disabled = c.locked
+        input.onchange = () => {
+          editBeat(i, (b) => (b.text = input.value.trim()), frame)
+        }
+        const replaceSource = button('换片', () =>
+          choose('video/*,image/jpeg,image/png,image/webp', (files) => swapMedia(i, files[0])),
+        )
+        replaceSource.title = '替换这一镜的画面'
+        replaceSource.disabled = c.locked
+        row.append(show, input, replaceSource)
+        script.append(row)
+      }
+  }
+  function editBeat(i: number, fn: (beat: Beat) => void, frame: number) {
+    const m = maybeFilm()
+    if (!m.clips[i].beat || m.clips[i].locked) return
+    modify((f) => fn(f.clips[i].beat!), frame)
+    updateClip()
+    const cur = maybeFilm(),
+      item = cur.clips[i]
+    const prev = el('clips').children[i]?.querySelector('canvas')
+    if (prev)
+      prev.replaceWith(
+        thumb(media.get(item.source)!, item.in + Math.floor((item.out - item.in) * 0.62), {
+          m: cur,
+          i,
+          offset: timeline(cur)[i].start,
+        }),
+      )
+  }
+  function syncBeat() {
+    const c = clip(),
+      d = designs().direction,
+      b = c?.beat
+    el('beatPanel').hidden = !d || !b
+    if (!d || !c || !b) return
+    put('beatRole', b.role)
+    put('beatLine', b.text)
+    put('beatFocusX', b.x)
+    put('beatFocusY', b.y)
+    put('beatHit', b.hit ?? d.audio.hits[b.role].at)
+    put('beatSound', b.sound ?? '')
+    for (const input of el('beatPanel').querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+      'input,select',
+    ))
+      input.disabled = c.locked
+  }
+  async function swapMedia(i: number, file: File) {
+    const prev = maybeFilm(),
+      c = prev.clips[i]
+    if (c.locked || c.scene || c.graphics?.length || c.layers.length || c.takes?.length)
+      throw Error('请先处理锁定和已有图层或分段声音')
+    if (media.has(file.name)) throw Error('素材重名，请换一个文件名')
+    await task('正在替换镜头', async () => {
+      const item = await inspect(file)
+      try {
+        if (
+          item.info.kind === 'voice' ||
+          (item.info.kind === 'video' && item.info.frames < c.out - c.in)
+        )
+          throw Error('请选择不短于本镜的画面')
+        const m = structuredClone(prev),
+          slot = m.clips[i]
+        const used = m.clips.some(
+          (v, j) =>
+            j !== i &&
+            (v.source === c.source ||
+              v.scene?.image === c.source ||
+              v.scene?.plate?.background === c.source ||
+              v.graphics?.some((g) => g.image === c.source)),
+        )
+        if (!used) m.sources = m.sources.filter((s) => s.file !== c.source)
+        m.sources.push(item.info)
+        slot.source = file.name
+        slot.out -= slot.in
+        slot.in = 0
+        if (slot.beat) {
+          slot.beat.x = slot.beat.y = 0.5
+          if (prev.sources.some((s) => s.file === c.source && bundled(s))) slot.beat.text = ''
+        }
+        const next = filmSpec.parse(m)
+        media.set(file.name, item)
+        replace(next, i)
+      } catch (e) {
+        closeMedia(item)
+        throw e
+      }
+    })
+  }
+  for (const key of ['beatRole', 'beatLine', 'beatFocusX', 'beatFocusY', 'beatSound', 'beatHit'])
+    field(key).onchange = () => {
+      const span = timeline(maybeFilm())[focus]
+      editBeat(
+        focus,
+        (b) => {
+          if (key === 'beatLine') b.text = val(key)
+          if (key === 'beatRole') b.role = val(key) as Beat['role']
+          if (key === 'beatFocusX') b.x = +val(key)
+          if (key === 'beatFocusY') b.y = +val(key)
+          if (key === 'beatSound') b.sound = (val(key) || undefined) as Beat['sound']
+          if (key === 'beatHit') b.hit = +val(key)
+        },
+        span.start + Math.floor((span.end - span.start) * 0.65),
+      )
+      syncDirection(designs())
+    }
+  click('plain', () => {
+    const m = maybeFilm()
+    replace(
+      stage(m, { ...blankStyle(), ratio: m.style.ratio, fit: m.style.fit }),
+      focus,
+      player.frame,
+    )
+  })
+  for (const key of ['motionLevel', 'soundLevel', 'editCut'])
+    field(key).onchange = () => {
+      const s = structuredClone(designs())
+      if (!s.direction) return
+      s.direction.motion.amount = +val('motionLevel')
+      s.direction.audio.gain = +val('soundLevel')
+      s.direction.edit.cut = val('editCut') as Direction['edit']['cut']
+      replace(stage(maybeFilm(), s), focus, player.frame)
+    }
+  click('restage', () => {
+    const m = maybeFilm(),
+      s = structuredClone(m.style),
+      d = s.direction!
+    if (val('editOrder') !== 'custom')
+      d.story = structuredClone(recipes[val('editOrder') as Mode].story)
+    if (val('editSpeed') !== 'custom')
+      for (const r of roles)
+        d.edit.lengths[r] = Math.min(
+          720,
+          Math.max(6, Math.round(recipes[d.visual].edit.lengths[r] * +val('editSpeed'))),
+        )
+    s.rhythm = d.story.order.map((r) => d.edit.lengths[r] / 24)
+    s.notes = d.story.intent
+    const next = stage(m, s, true)
+    replace(next, 0, poster(next))
+    previewFrame = poster(next)
+  })
+  async function pudding(mode: Mode) {
+    await task('正在打开样片', async () => {
+      const pool = await importFiles(originals())
+      const m = newFilm([...pool.values()].map((x) => x.info))
+      m.name = '谁动了布丁'
+      sampleCopy(m, mode, true)
+      const next = stage(m, preset(mode), true)
+      open(next, pool)
+      tab('style')
+      await player.seek(next, poster(next))
+      previewFrame = poster(next)
+    })
+  }
+
   function setStyleUI() {
+    syncDirection(designs())
     const s = designs()
     el('patternCount').textContent = s.scene
       ? '主体归位 · ' + s.pattern.length + ' 个动效'
@@ -700,7 +947,7 @@ export function mount(kit: Bundle, release: string) {
   function chooseStyle(s: FilmStyle) {
     const next = styleSpec.parse(s)
     chosenStyle = true
-    if (movie) modify((m) => (m.style = next))
+    if (movie) replace(stage(movie, next), focus, player.frame)
     else draft = next
     setStyleUI()
     if (clip()) showRoutine()
@@ -931,6 +1178,7 @@ export function mount(kit: Bundle, release: string) {
   const sampleNames = new Set(['最后一版.mp4', '接个梗.mp4', '末班车之后.mp4'])
   function update(position?: number) {
     const m = movie
+    previewFrame = undefined
     el('empty').hidden = !!m
     el('viewer').hidden = el('transport').hidden = !m
     el('bin').replaceChildren()
@@ -974,14 +1222,18 @@ export function mount(kit: Bundle, release: string) {
     if (m)
       for (const { i, c, start } of timeline(m)) {
         const btn = button('', () => {
-          void player.seek(maybeFilm(), timeline(maybeFilm())[i].start)
+          const shot = timeline(maybeFilm())[i]
+          void player.seek(
+            maybeFilm(),
+            shot.start + (c.beat ? Math.floor((shot.end - shot.start) * 0.6) : 0),
+          )
           tab('clip')
         })
         btn.title = c.source
         btn.append(
           thumb(
             media.get(c.source)!,
-            Math.floor(c.in + (c.out - c.in) * (c.graphics?.length ? 0.62 : 0.12)),
+            Math.floor(c.in + (c.out - c.in) * (c.graphics?.length || c.beat?.text ? 0.62 : 0.12)),
             { m, i, offset: start },
           ),
           tag('small', secs(c.out - c.in).toFixed(2) + 's'),
@@ -1084,6 +1336,14 @@ export function mount(kit: Bundle, release: string) {
       el('reference').hidden = true
     }
     const all = files.filter((f) => f !== manifest)
+    if (m.sources.some(bundled)) {
+      for (const file of originals())
+        if (
+          m.sources.some((s) => s.file === file.name && bundled(s)) &&
+          !all.some((x) => x.name === file.name)
+        )
+          all.push(file)
+    }
     if (
       m.sources.every(
         (s) =>
@@ -1147,6 +1407,10 @@ export function mount(kit: Bundle, release: string) {
           }
           m.sources.push(...sources)
           m.clips.push(...sources.filter((s) => s.kind !== 'voice').map(newClip))
+          if (m.style.direction)
+            m.clips.forEach((c, i) => {
+              c.beat ??= beatSpec.parse({ role: roleAt(i, m.clips.length) })
+            })
           if (voice.length > 1) sequenceTakes(m.clips, m.sources, voice)
         }
         if (srt) m.subtitles = parseSrt(await srt.text())
@@ -1176,50 +1440,30 @@ export function mount(kit: Bundle, release: string) {
     saveJSON(m.name + '.film', m)
     dirty = false
     say(
-      m.sources.some((s) => sampleNames.has(s.file))
-        ? '工程已保存。重开时请同时选中工程和样片原文件。'
-        : '已保存工程参数，请一并保留原始素材',
+      m.sources.every(bundled)
+        ? '样片工程已保存，下次直接打开 JSON 即可'
+        : m.sources.some((s) => sampleNames.has(s.file))
+          ? '工程已保存。重开时请同时选中工程和样片原文件。'
+          : '已保存工程参数，请一并保留原始素材',
     )
   })
-  openSample = templates(
-    kit,
-    async (file, cuts) => {
-      const pool = await importFiles([file])
-      try {
-        const info = pool.get(file.name)!.info
-        const m = newFilm([info], chosenStyle ? draft : undefined)
-        const bounds = [0, ...cuts.filter((t) => t > 0 && t < info.frames), info.frames]
-        m.clips = bounds.slice(1).map((out, i) => ({ ...newClip(info), in: bounds[i], out }))
-        open(filmSpec.parse(m), pool)
-        dirty = true
-        tab('clip')
-        say('已按镜头加入。保存工程时，请一并保存样片原文件。')
-      } catch (e) {
-        for (const entry of pool.values()) closeMedia(entry)
-        throw e
-      }
-    },
-    say,
-  )
-  if (!openSample)
-    click('demo', () =>
-      task('正在准备样片', async (report) => {
-        const data = await mp4(kit, kit.project.defaults, report)
-        const file = new File([data], '最后一版.mp4', { type: 'video/mp4' })
-        const pool = await importFiles([file])
-        const m = newFilm(
-          [...pool.values()].map((x) => x.info),
-          chosenStyle ? draft : undefined,
-        )
-        const { strike, reveal } = kit.recipe.cue
-        open(
-          kit.recipe.kind === 'revision'
-            ? revise(revise(m, 0, 'split', strike), 1, 'split', reveal)
-            : m,
-          pool,
-        )
-      }),
-    )
+  openSample = templates(async (file, cuts) => {
+    const pool = await importFiles([file])
+    try {
+      const info = pool.get(file.name)!.info
+      const m = newFilm([info], chosenStyle ? draft : undefined)
+      const bounds = [0, ...cuts.filter((t) => t > 0 && t < info.frames), info.frames]
+      m.clips = bounds.slice(1).map((out, i) => ({ ...newClip(info), in: bounds[i], out }))
+      open(filmSpec.parse(m), pool)
+      dirty = true
+      tab('clip')
+      say('已按镜头加入。保存工程时，请一并保存样片原文件。')
+    } catch (e) {
+      for (const entry of pool.values()) closeMedia(entry)
+      throw e
+    }
+  }, say)
+  if (openSample) click('demo', () => pudding('comedy'))
   click('narrate', () => choose('audio/*,.wav,.m4a', add))
   click('detach', () => {
     const m = structuredClone(maybeFilm())
@@ -1234,9 +1478,9 @@ export function mount(kit: Bundle, release: string) {
     modify((m) => (m.subtitles = []))
     updateFilm()
   })
-  click('play', () => player.play(maybeFilm()))
+  click('play', () => playFromPreview())
   el('view').onclick = (ev) => {
-    if (!picking) return void player.play(maybeFilm())
+    if (!picking) return void playFromPreview()
     const canvas = el('view') as HTMLCanvasElement,
       r = canvas.getBoundingClientRect()
     const source = media.get(clip()!.source)!.info
@@ -1411,7 +1655,7 @@ export function mount(kit: Bundle, release: string) {
       return
     if (e.code === 'Space') {
       e.preventDefault()
-      void player.play(movie)
+      void playFromPreview()
     }
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault()
@@ -1424,6 +1668,8 @@ export function mount(kit: Bundle, release: string) {
   })
   refreshShelf()
   update()
+  const requested = new URLSearchParams(location.search).get('demo')
+  if (openSample && modes.some((s) => s === requested)) void pudding(requested as Mode).catch(say)
   return {
     restore: async (manifest: unknown, files: File[]) => {
       await loadProject([

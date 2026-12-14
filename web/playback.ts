@@ -1,3 +1,5 @@
+import { soundCue } from '../src/stage.ts'
+import { addFoley } from './foley.ts'
 import { compositor } from './composite.ts'
 import { type Film, timeline, durationFrames, FPS, locate } from '../src/film.ts'
 import type { Bundle } from '../src/model.ts'
@@ -89,11 +91,12 @@ export class Player {
       }
       try {
         const jobs = []
-        const ctx = c.takes?.length ? (this.context ??= new AudioContext()) : null
+        const cue = soundCue(m.style, c)
+        const ctx = cue || c.takes?.length ? (this.context ??= new AudioContext()) : null
         if (ctx) {
           await ctx.resume()
           await Promise.all(
-            c.takes!.map(async (t) => {
+            (c.takes ?? []).map(async (t) => {
               const f = this.media.get(t.file)!.file
               if (!this.buffers.has(f))
                 this.buffers.set(
@@ -110,8 +113,26 @@ export class Player {
           jobs.push(setup(this.talk, this.media.get(m.voice.source)!.url, base / FPS, m.voice.gain))
         await Promise.all(jobs)
         if (!current()) return
+        if (ctx && cue) {
+          const n = base - start,
+            from = Math.max(n, cue.from)
+          if (cue.to > from) {
+            const buf = new AudioBuffer({
+              length: (cue.to - from) * 2000,
+              sampleRate: 48000,
+              numberOfChannels: 2,
+            })
+            addFoley(buf, m.style, c, from)
+            const hit = ctx.createBufferSource()
+            hit.buffer = buf
+            hit.connect(ctx.destination)
+            this.pending.add(hit)
+            hit.onended = () => this.pending.delete(hit)
+            hit.start(ctx.currentTime + (from - n) / FPS)
+          }
+        }
         if (ctx)
-          for (const t of c.takes!) {
+          for (const t of c.takes ?? []) {
             const n = base - start,
               lo = Math.max(n, t.from)
             if (t.to <= lo || !t.gain) continue

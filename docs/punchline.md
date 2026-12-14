@@ -1,5 +1,7 @@
 # 接个梗
 
+新版《接个梗》可在[四镜样片](https://buttonsprite.github.io/kinoform/?demo=comedy)中试用。下文介绍[旧版动效库](https://buttonsprite.github.io/kinoform/effects.html)和透明素材导出。
+
 这套综艺剪法围绕一个动作展开。先让人看到原话或结果，再留一拍给反应。内容已经讲清楚时，可以关掉多余的花字和贴纸。
 
 [工作台](https://buttonsprite.github.io/kinoform/) · [单独打开《最后一版》](https://buttonsprite.github.io/kinoform/p/punchline@1.1.0/) · [风格清单](../library/styles/punchline@1.0.0.json)

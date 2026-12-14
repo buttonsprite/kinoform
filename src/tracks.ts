@@ -1,3 +1,5 @@
+import { roleNames, soundNames, phase, labels } from './direction.ts'
+import { soundCue } from './stage.ts'
 import { slot, move, routineSpec } from './graphics.ts'
 import { evaluate, events, formSpec, cueSpec, pathSpec, roleSpec, type Key } from './scene.ts'
 import { z } from 'zod'
@@ -164,6 +166,25 @@ export function projectTracks(m: Film, assets: Asset[]): Tracks {
     add('picture', start, end, '镜头 ' + (i + 1), {
       evidence: '源片第 ' + c.in + ' 至 ' + (c.out - 1) + ' 帧',
     })
+    if (m.style.direction && c.beat) {
+      const d = m.style.direction,
+        t = phase(d, c.beat, end - start)
+      const reason = roleNames[c.beat.role] + ' · ' + d.story.intent
+      if (c.beat.text) add('title', start + t.label, end, c.beat.text, { evidence: reason })
+      if (d.motion.amount)
+        add('fx', start, end, labels[d.visual] + ' · ' + roleNames[c.beat.role], {
+          evidence: reason,
+        })
+      if (d.edit.cut !== 'straight' && d.motion.amount && t.offset < 6)
+        add('cut', start, Math.min(end, start + 6 - t.offset), '入镜 · ' + labels[d.visual], {
+          evidence: reason,
+        })
+      const cue = soundCue(m.style, c)
+      if (cue)
+        add('audio', start + cue.from, start + cue.to, soundNames[cue.sound], {
+          evidence: '拟音 · ' + reason,
+        })
+    }
     for (const a of c.takes ?? [])
       if (a.gain)
         add('audio', start + a.from, start + a.to, '分段声音', {

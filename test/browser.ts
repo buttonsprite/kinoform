@@ -23,7 +23,7 @@ try {
     if (!process.env.STUDIO_URL && /^https?:/.test(req.url())) failures.push(req.url())
   })
   const home = process.env.STUDIO_URL ?? url('dist/index.html')
-  await p.goto(new URL('samples.html', home).href)
+  await p.goto(new URL('effects.html', home).href)
   const pixel = () => p.locator('#preview').evaluate((c: HTMLCanvasElement) => c.toDataURL())
   assert.equal(await p.locator('h1').innerText(), '接个梗')
   assert.equal(await p.locator('#seek').inputValue(), '0')

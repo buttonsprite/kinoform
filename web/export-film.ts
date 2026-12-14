@@ -1,3 +1,5 @@
+import { soundCue } from '../src/stage.ts'
+import { addFoley } from './foley.ts'
 import {
   BufferTarget,
   CanvasSource,
@@ -77,6 +79,7 @@ export async function exportFilm(
   const opts = { bitrate: 5_000_000, width, height }
   const voice = m.voice ? media.get(m.voice.source) : undefined
   const audible =
+    m.clips.some((c) => soundCue(m.style, c)) ||
     m.clips.some((c) => c.takes?.some((t) => t.gain)) ||
     !!m.voice?.gain ||
     m.clips.some((c) => c.gain > 0 && media.get(c.source)!.audio)
@@ -127,6 +130,7 @@ export async function exportFilm(
                 for (let i = 0; i < source.length; i++) dest[(lo - n) * perFrame + i] += source[i]
               }
             }
+            addFoley(samples, m.style, c, n)
             for (let ch = 0; ch < 2; ch++) {
               const buffer = samples.getChannelData(ch)
               for (let j = 0; j < length; j++) buffer[j] = Math.max(-1, Math.min(1, buffer[j]))

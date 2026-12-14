@@ -1,5 +1,9 @@
 # 样片素材
 
+## 谁动了布丁
+
+[布丁](../assets/pudding/pudding.jpg)、[爪印](../assets/pudding/clue.jpg)、[黑猫](../assets/pudding/witness.jpg)和[舔嘴](../assets/pudding/ending.jpg)来自用 imagegen 生成的一组虚构场景。四版由同一组图像剪成。字形使用本机字体，遮幅、线框、焦点、排版和剪辑由代码实现。拟音来自短噪声和衰减包络，未使用游戏资源、歌曲、影视片段或私有录音。
+
 ## 末班车之后
 
 [楼外](../assets/night/city.webp)、[工作室](../assets/night/studio.webp)和[站台](../assets/night/station.webp)是用 imagegen 生成的虚构像素场景。程序绘制天气、列车、灯牌、电脑屏幕和对白，按镜头安排雨声、车轮、按键等拟音。公开样片不包含用户的录屏、口播或节目录音。

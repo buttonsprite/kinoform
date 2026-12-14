@@ -1,10 +1,12 @@
 # KinoForm
 
-[Open the editor](https://buttonsprite.github.io/kinoform/) · [Browse effects](https://buttonsprite.github.io/kinoform/samples.html) · [中文](../README.md)
+[Open the editor](https://buttonsprite.github.io/kinoform/) · [Browse effects](https://buttonsprite.github.io/kinoform/effects.html) · [中文](../README.md)
 
 KinoForm is a local-first video editor for creators and coding agents. Give your agent a reference and your own footage. Keep an editable project, an MP4 and a reusable style. The current interface is in Chinese.
 
-In desktop Chrome, start with [接个梗](https://buttonsprite.github.io/kinoform/samples.html) to rewrite a comedy short or [末班车之后](https://buttonsprite.github.io/kinoform/night.html) to make a vertical pixel story. Each sample saves its own editable JSON. Pixel projects include any imported media. Keep them private. From the main editor, **加入时间线** renders a sample into a single MP4 and splits it at the scene boundaries. Save that source alongside your timeline project. **选择素材** imports media, **保存工程** saves a project and **导出 MP4** exports a movie. Files stay in your browser. Check the data settings of any external agent you use.
+In desktop Chrome, open [Who took the pudding?](https://buttonsprite.github.io/kinoform/?demo=comedy) to edit four shots on the main timeline. Switch between comedy, investigation, symmetrical chapters and graphic cuts. Save the project to keep the footage references and text, or export the style to reuse timing and sound decisions. For a new project, select your own media and check shot roles before reordering. See [directions](./directions.md).
+
+[After the last train](https://buttonsprite.github.io/kinoform/night.html) has a separate pixel editor. Its project JSON contains imported files. Keep it private. **加入时间线** renders this sample to an MP4 and splits it at the shot boundaries. Save the MP4 alongside the main project. The editor processes media in the browser. Check the privacy settings of any external agent you use.
 
 For local automation, install Node.js 24, Chrome, FFmpeg and ffprobe. Run the following commands from the project root.
 

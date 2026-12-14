@@ -1,3 +1,4 @@
+import { directionSpec, beatSpec, roleAt } from './direction.ts'
 import { graphicSpec, takeSpec, routineSpec, rememberRoutine } from './graphics.ts'
 import {
   formSpec,
@@ -57,6 +58,7 @@ export const styleSpec = z.strictObject({
   notes: z.string().max(2000),
   scene: formSpec.optional(),
   routine: routineSpec.optional(),
+  direction: directionSpec.optional(),
   pattern: z.array(motion).max(80).default([]),
 })
 export type FilmStyle = z.infer<typeof styleSpec>
@@ -116,6 +118,7 @@ export const clipSpec = z.strictObject({
   out: count,
   gain: gain.default(1),
   locked: z.boolean().default(false),
+  beat: beatSpec.optional(),
   caption: line.default(''),
   highlight: line.max(32).default(''),
   scene: sceneSpec.optional(),
@@ -262,6 +265,8 @@ export function newFilm(sources: Source[], style?: FilmStyle): Film {
   const first = video[0],
     voice = sources.filter((x) => x.kind === 'voice')
   const clips = video.map(newClip)
+  if (style?.direction)
+    clips.forEach((c, i) => (c.beat = beatSpec.parse({ role: roleAt(i, clips.length) })))
   if (voice.length > 1) sequenceTakes(clips, sources, voice)
   const design = style ?? {
     ...blankStyle(),
@@ -358,6 +363,9 @@ export function revise(
       ...c,
       in: from,
       out: to,
+      beat: c.beat
+        ? { ...c.beat, offset: c.beat.offset + from - c.in, span: c.beat.span ?? c.out - c.in }
+        : undefined,
       graphics: c.graphics?.flatMap((v) => {
         const a = Math.max(from - c.in, v.from),
           b = Math.min(to - c.in, v.to)

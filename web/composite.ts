@@ -1,3 +1,4 @@
+import { directFrame } from './art.ts'
 import { graphics } from './graphics.ts'
 import { evaluate } from '../src/scene.ts'
 import { drawSubject } from './scene.ts'
@@ -171,7 +172,8 @@ export function compositor(canvas: HTMLCanvasElement, kit: Bundle, media?: Media
     ctx.fillStyle = design.ink
     ctx.fillRect(0, 0, w, h)
     const s = design.fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih)
-    ctx.drawImage(img, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s)
+    if (design.direction && clip.beat) directFrame(ctx, design, clip.beat, n, len, i, img, iw, ih)
+    else ctx.drawImage(img, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s)
     const scene = clip.scene
     const motion = scene ? evaluate(scene, clip.in + n) : undefined
     const dx = (w - iw * s) / 2,

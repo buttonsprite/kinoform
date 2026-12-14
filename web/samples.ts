@@ -1,5 +1,3 @@
-import type { Bundle } from '../src/model.ts'
-import { draw } from './draw.ts'
 type Template = 'punchline' | 'night'
 type Project = { format?: string; project?: string }
 type SampleFrame = Window & {
@@ -15,7 +13,6 @@ type SampleFrame = Window & {
 // Only documents generated from the two bundled samples ever become srcdoc.
 // User files are passed as data to the matching editor after validation.
 export function templates(
-  kit: Bundle,
   receive: (file: File, cuts: number[]) => Promise<void>,
   say: (e: unknown) => void,
 ) {
@@ -97,15 +94,12 @@ export function templates(
   if (art)
     (document.getElementById('night-cover') as HTMLImageElement).src =
       'data:image/webp;base64,' + JSON.parse(art[1]).city
-  const thumb = document.getElementById('punch-cover') as HTMLCanvasElement
-  draw(thumb, kit, kit.project.defaults, Math.floor(kit.recipe.frames * 0.14))
   function show(which: Template) {
     visit(which).catch((e) => {
       error.textContent = e.message
       say(e)
     })
   }
-  document.getElementById('demo')!.onclick = () => show('punchline')
   document.getElementById('pixel-demo')!.onclick = () => show('night')
   return async (project: Project) => {
     const kind =

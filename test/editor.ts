@@ -201,9 +201,9 @@ try {
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   await p.click('#new')
   await p.click('#demo')
-  await p.click('#use-sample')
-  await p.locator('#clips button').nth(2).waitFor()
-  assert.equal(await p.locator('#clips button').count(), 3)
+  await p.locator('#clips button').nth(3).waitFor()
+  assert.equal(await p.locator('#clips button').count(), 4)
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   assert.deepEqual(errors, [])
   console.log('视频工程、裁剪、跨镜头复用、音频时间、成片画面、参考提取与重新打开通过')
 } finally {

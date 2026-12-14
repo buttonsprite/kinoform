@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { modes } from './direction.ts'
+import { preset } from './stage.ts'
 import type { Copy } from './model.ts'
 import type { Look } from './variety.ts'
 import { build } from 'esbuild'
@@ -88,6 +91,24 @@ export async function filmPage(
   const code = await compile('web/editor.ts', 'FilmStudio')
   let template = readFileSync('web/editor.html', 'utf8')
   if (examples) {
+    const art = Object.fromEntries(
+      ['pudding', 'clue', 'witness', 'ending'].map((id) => {
+        const buf = readFileSync('assets/pudding/' + id + '.jpg')
+        const hash = createHash('sha256')
+          .update(String(buf.length))
+          .update(buf.subarray(0, 65536))
+          .update(buf.subarray(-65536))
+          .digest('hex')
+        return [id, { data: buf.toString('base64'), hash }]
+      }),
+    )
+    template = template.replace(
+      '<!-- SAMPLE-DOCS -->',
+      () =>
+        '<script type="application/json" id="pudding-art">' +
+        escape(art) +
+        '</script><!-- SAMPLE-DOCS -->',
+    )
     template = template
       .replace('<!-- SAMPLE -->', () => readFileSync('web/samples.html', 'utf8'))
       .replace(
@@ -98,8 +119,7 @@ export async function filmPage(
         '<!-- SAMPLE-DOCS -->',
         () => '<script id="sample-docs" type="application/json">' + escape(examples) + '</script>',
       )
-  } else
-    template = template.replace('<!-- SAMPLE -->', '<button id="demo">用一条样片试试 →</button>')
+  } else template = template.replace('<!-- SAMPLE -->', '')
   const notices = readFileSync('node_modules/zod/LICENSE', 'utf8')
   return template.replace(
     '<!-- BOOT -->',
@@ -122,7 +142,14 @@ export async function buildSite() {
   const stage = mkdtempSync('.build-')
   try {
     const punchline = page(releases.filter((p) => p.bundle.recipe.kind === 'revision'))
-    writeFileSync(join(stage, 'samples.html'), punchline)
+    writeFileSync(join(stage, 'effects.html'), punchline)
+    writeFileSync(
+      join(stage, 'samples.html'),
+      '<!doctype html><html lang="zh"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./?demo=comedy"><title>谁动了布丁</title><a href="./?demo=comedy">打开样片</a></html>',
+    )
+    mkdirSync(join(stage, 'styles'))
+    for (const name of modes)
+      writeFileSync(join(stage, 'styles', name + '.style.json'), json(preset(name)))
     writeFileSync(join(stage, 'night.html'), night)
     writeFileSync(join(stage, 'index.html'), await filmPage(undefined, { night, punchline }))
     const entries = releases.map((p) => {

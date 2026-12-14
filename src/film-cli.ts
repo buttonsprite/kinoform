@@ -1,3 +1,5 @@
+import { modes } from './direction.ts'
+import { preset, stage, soundCue } from './stage.ts'
 import { z } from 'zod'
 import { blankStyle } from './film.ts'
 import { lstatSync } from 'node:fs'
@@ -30,7 +32,7 @@ import type { Request } from '../web/film-api.ts'
 import { readFileSync } from 'node:fs'
 
 const help =
-  'film assemble 剪法.json 新工程.json | portable 工程.json 便携.html | stills 连续帧.json 轨道.json | ocr 视频 轨道.json [间隔帧] | transcribe 文稿.json 声音… | scene 工程 图片 auto或落点.json 新工程 [镜头序号] | anchors 工程 位置.json | prepare 工程 新工程 metal或canvas | pattern 工程 新工程 [镜头序号] | film studio 项目@版本 输出.html | init 工程.json 素材… | index 素材… | tracks 参考.mp4 参考.tracks.json | learn 参考.mp4 风格.json | apply 工程 风格 新工程 | srt 工程 字幕 新工程 | rough 工程 秒数 新工程 [素材目录] | speech 工程 新工程 [素材目录] | render 工程 成片.mp4 [素材目录] | check 工程'
+  'film preset comedy|case|chapter|rush 风格.json | film assemble 剪法.json 新工程.json | portable 工程.json 便携.html | stills 连续帧.json 轨道.json | ocr 视频 轨道.json [间隔帧] | transcribe 文稿.json 声音… | scene 工程 图片 auto或落点.json 新工程 [镜头序号] | anchors 工程 位置.json | prepare 工程 新工程 metal或canvas | pattern 工程 新工程 [镜头序号] | film studio 项目@版本 输出.html | init 工程.json 素材… | index 素材… | tracks 参考.mp4 参考.tracks.json | learn 参考.mp4 风格.json | apply 工程 风格 新工程 | srt 工程 字幕 新工程 | rough 工程 秒数 新工程 [素材目录] | speech 工程 新工程 [素材目录] | render 工程 成片.mp4 [素材目录] | check 工程'
 function save(file: string, result: unknown) {
   if (!file?.toLowerCase().endsWith('.json')) throw Error('输出工程或风格须使用新的 .json 路径')
   writeOnce(file, json(result))
@@ -48,6 +50,7 @@ function audit(m: Film, path: string) {
   const [w, h] = dimensions(m.style),
     frames = durationFrames(m)
   const audio =
+    m.clips.some((c) => soundCue(m.style, c)) ||
     m.clips.some((c) => c.takes?.some((t) => t.gain)) ||
     !!m.voice?.gain ||
     m.clips.some((c) => c.gain && m.sources.find((s) => s.file === c.source)?.audio)
@@ -125,6 +128,11 @@ async function run(request: Request, paths: string[], target?: string) {
 export async function filmCLI(args: string[]) {
   const [op, a, b, c, d] = args
   if (!op || !a) throw Error(help)
+  if (op === 'preset') {
+    const mode = z.enum(modes).parse(a)
+    save(b, preset(mode))
+    return { style: b, mode }
+  }
   if (op === 'transcribe') {
     if (!b) throw Error(help)
     const files = apple(
@@ -352,8 +360,12 @@ export async function filmCLI(args: string[]) {
       style: m.style.name,
     }
   if (op === 'apply' || op === 'srt') {
-    if (op === 'apply') m.style = styleSpec.parse(read(b))
-    else m.subtitles = parseSrt(readFileSync(b, 'utf8'))
+    if (op === 'apply') {
+      if (d && d !== '--stage') throw Error('重排请使用 --stage')
+      const next = stage(m, styleSpec.parse(read(b)), d === '--stage')
+      save(c, next)
+      return { project: c, shots: next.clips.length }
+    } else m.subtitles = parseSrt(readFileSync(b, 'utf8'))
     save(c, filmSpec.parse(m))
     return { project: c }
   }
