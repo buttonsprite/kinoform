@@ -1,0 +1,39 @@
+name: 试用反馈
+description: 你想剪什么，最后剪出来了吗？
+body:
+  - type: markdown
+    attributes:
+      value: 这里是公开页面。请只写步骤，不要贴原片、项目文件、个人信息或客户资料。
+  - type: textarea
+    id: goal
+    attributes:
+      label: 你这次想剪一条什么片子？
+      placeholder: 例如，我想把新功能录屏剪成一条能发到社交媒体的演示。
+    validations:
+      required: true
+  - type: dropdown
+    id: start
+    attributes:
+      label: 从哪里开始？
+      options:
+        - 自己的素材或参考片
+        - 本地 Agent
+        - 接个梗
+        - 末班车之后
+        - 其他
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: 最后走到了哪一步？
+      options:
+        - 还没导出
+        - 导出了，效果还不能用
+        - 这一条可以用
+        - 已经用相同风格做了下一条
+  - type: textarea
+    id: experience
+    attributes:
+      label: 哪一步最费劲？下一条想保留什么？
+      description: 如果遇到报错，可以附上设备、浏览器和去掉隐私信息的错误提示。
+    validations:
+      required: true

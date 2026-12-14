@@ -111,6 +111,9 @@ body.isolate #chapters{max-width:836px}.framebar{max-width:836px}#chapters{max-w
  #tabs button{font-size:13px;padding-bottom:10px}.row{margin-bottom:5px}aside{padding-top:17px}
  input[type=text]{padding:9px 11px;font-size:16px}
 }
+#parameter-open{color:#c8c9cc;font-size:13px;gap:7px}
+@media(max-width:780px){#parameter-open span{display:none}.delivery{gap:13px}}
+@media(max-width:460px){header{padding-inline:11px;gap:8px}.delivery{gap:9px}header h1{display:none}}
 </style>
 </head>
 <body>
@@ -118,6 +121,8 @@ body.isolate #chapters{max-width:836px}.framebar{max-width:836px}#chapters{max-w
 <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#d6f677" stroke="none" d="M3 3h9l-2 9H1Zm12 0h9l-2 9h-9Zm12 0h5l-2 9h-5ZM1 15h29v10a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4Z"/><path fill="#191a1c" stroke="none" d="M13 17.6 21 22l-8 4.4Z"/></svg>KinoForm</div>
 <h1></h1>
 <div class="delivery">
+<input type="file" id="parameter-file" accept=".json" hidden>
+<button id="parameter-open" aria-label="打开参数" title="打开参数"><svg viewBox="0 0 24 24"><path d="M2 18V5h8l3 3h9v3M2 19l3-8h18l-3 8z"/></svg><span>打开参数</span></button>
 <button id="save" aria-label="保存参数" title="保存参数"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>保存参数</span></button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7"/></svg><span>导出 MP4</span></button>
 </div>

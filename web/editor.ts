@@ -1,3 +1,4 @@
+import { templates } from './samples.ts'
 import { applyRoutine, routineSpec } from '../src/graphics.ts'
 import { rememberRoutine } from '../src/graphics.ts'
 import { sequenceTakes } from '../src/film.ts'
@@ -927,11 +928,13 @@ export function mount(kit: Bundle, release: string) {
       .catch(() => {})
     return cv
   }
+  const sampleNames = new Set(['最后一版.mp4', '接个梗.mp4', '末班车之后.mp4'])
   function update(position?: number) {
     const m = movie
     el('empty').hidden = !!m
     el('viewer').hidden = el('transport').hidden = !m
     el('bin').replaceChildren()
+    el('mobileSources').replaceChildren()
     el('clips').replaceChildren()
     el('binEmpty').hidden = !!m
     put('name', m?.name ?? '未命名影片')
@@ -959,10 +962,13 @@ export function mount(kit: Bundle, release: string) {
         tag('b', '＋'),
       )
       el('bin').append(btn)
-      if (src.file === '最后一版.mp4') {
-        const save = button('保存样片原文件', () => download(item.file, item.info.file))
-        save.className = 'tiny'
-        el('bin').append(save)
+      if (sampleNames.has(src.file)) {
+        for (const panel of ['bin', 'mobileSources']) {
+          const save = button('保存样片原文件', () => download(item.file, item.info.file))
+          save.className = 'tiny'
+          save.title = src.file
+          el(panel).append(save)
+        }
       }
     }
     if (m)
@@ -1028,10 +1034,17 @@ export function mount(kit: Bundle, release: string) {
     update()
     tab('style')
   })
+  let openSample: ReturnType<typeof templates>
   async function loadProject(files: File[]) {
     const manifest = files.find((f) => f.name.toLowerCase().endsWith('.json'))
     if (!manifest) throw Error('请同时选中工程 JSON 和原始素材')
     const data = JSON.parse(await manifest.text())
+    if (!data || typeof data !== 'object') throw Error('请选择有效的工程文件')
+    if (openSample && (data.format === 'nightline/1' || data.project === 'punchline@1.1.0')) {
+      if (movie) throw Error('请先保存当前工程并新建，再打开样片项目')
+      await openSample(data)
+      return
+    }
     if (data.format === 'edit-tracks/1') {
       const tracks = tracksSpec.parse(data)
       const original = files.find((f) => f !== manifest)
@@ -1163,29 +1176,50 @@ export function mount(kit: Bundle, release: string) {
     saveJSON(m.name + '.film', m)
     dirty = false
     say(
-      m.sources.some((s) => s.file === '最后一版.mp4')
-        ? '工程已保存。重开时需要原片，可从素材列表保存。'
+      m.sources.some((s) => sampleNames.has(s.file))
+        ? '工程已保存。重开时请同时选中工程和样片原文件。'
         : '已保存工程参数，请一并保留原始素材',
     )
   })
-  click('demo', () =>
-    task('正在准备样片', async (report) => {
-      const data = await mp4(kit, kit.project.defaults, report)
-      const file = new File([data], '最后一版.mp4', { type: 'video/mp4' })
+  openSample = templates(
+    kit,
+    async (file, cuts) => {
       const pool = await importFiles([file])
-      const m = newFilm(
-        [...pool.values()].map((x) => x.info),
-        chosenStyle ? draft : undefined,
-      )
-      const { strike, reveal } = kit.recipe.cue
-      open(
-        kit.recipe.kind === 'revision'
-          ? revise(revise(m, 0, 'split', strike), 1, 'split', reveal)
-          : m,
-        pool,
-      )
-    }),
+      try {
+        const info = pool.get(file.name)!.info
+        const m = newFilm([info], chosenStyle ? draft : undefined)
+        const bounds = [0, ...cuts.filter((t) => t > 0 && t < info.frames), info.frames]
+        m.clips = bounds.slice(1).map((out, i) => ({ ...newClip(info), in: bounds[i], out }))
+        open(filmSpec.parse(m), pool)
+        dirty = true
+        tab('clip')
+        say('已按镜头加入。保存工程时，请一并保存样片原文件。')
+      } catch (e) {
+        for (const entry of pool.values()) closeMedia(entry)
+        throw e
+      }
+    },
+    say,
   )
+  if (!openSample)
+    click('demo', () =>
+      task('正在准备样片', async (report) => {
+        const data = await mp4(kit, kit.project.defaults, report)
+        const file = new File([data], '最后一版.mp4', { type: 'video/mp4' })
+        const pool = await importFiles([file])
+        const m = newFilm(
+          [...pool.values()].map((x) => x.info),
+          chosenStyle ? draft : undefined,
+        )
+        const { strike, reveal } = kit.recipe.cue
+        open(
+          kit.recipe.kind === 'revision'
+            ? revise(revise(m, 0, 'split', strike), 1, 'split', reveal)
+            : m,
+          pool,
+        )
+      }),
+    )
   click('narrate', () => choose('audio/*,.wav,.m4a', add))
   click('detach', () => {
     const m = structuredClone(maybeFilm())
@@ -1352,7 +1386,7 @@ export function mount(kit: Bundle, release: string) {
   })
   window.addEventListener('dragover', (e) => {
     e.preventDefault()
-    el('dropmask').hidden = false
+    if (!document.querySelector('dialog[open]')) el('dropmask').hidden = false
   })
   window.addEventListener('dragleave', (e) => {
     if (!e.relatedTarget) el('dropmask').hidden = true
@@ -1360,7 +1394,11 @@ export function mount(kit: Bundle, release: string) {
   window.addEventListener('drop', (e) => {
     e.preventDefault()
     el('dropmask').hidden = true
-    if (el('status').hidden && e.dataTransfer?.files.length)
+    if (
+      el('status').hidden &&
+      !document.querySelector('dialog[open]') &&
+      e.dataTransfer?.files.length
+    )
       void add([...e.dataTransfer.files]).catch(say)
   })
   document.addEventListener('keydown', (e) => {

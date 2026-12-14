@@ -1,6 +1,6 @@
 import type { Release } from '../src/library.ts'
 import { picker, type PickState } from './picker.ts'
-import { direct, type Copy, validateCopy } from '../src/model.ts'
+import { direct, type Copy, validateCopy, jobShape, plan } from '../src/model.ts'
 import { mp4 } from './encode.ts'
 import { draw } from './draw.ts'
 import { variety } from './variety.ts'
@@ -298,8 +298,34 @@ export function mount(projects: Release[], initial?: { copy: Copy; look?: Look }
       report(e)
     }
   }
-  el('export').onclick = async () => {
-    if (busy) return
+  function restore(input: unknown) {
+    const job = jobShape.parse(input)
+    const index = projects.findIndex((p) => p.bundle.project.id === job.project)
+    if (index < 0 || projects[index].release !== job.release)
+      throw Error('请打开与该样片版本对应的参数文件')
+    const values = plan(projects[index].bundle, job)
+    if (values.length !== 1) throw Error('一次只能打开一个版本')
+    direct(projects[index].bundle, job.look)
+    drafts[index] = values[0]
+    picks[index] = job.look?.solo ? { single: job.look, mix: {} } : { mix: job.look ?? {} }
+    select(index, true)
+  }
+  const load = el<HTMLInputElement>('parameter-file')
+  el('parameter-open').onclick = () => {
+    load.value = ''
+    load.click()
+  }
+  load.onchange = async () => {
+    const file = load.files?.[0]
+    if (!file) return
+    try {
+      restore(JSON.parse(await file.text()))
+    } catch (e) {
+      report(e)
+    }
+  }
+  const capture = async () => {
+    if (busy) throw Error('正在导出')
     const text = el('export').querySelector('span')!
     try {
       const copy = current()
@@ -308,7 +334,7 @@ export function mount(projects: Release[], initial?: { copy: Copy; look?: Look }
       pause()
       document
         .querySelectorAll(
-          'aside button,aside input,#kit button,#kit select,#export,#choices button',
+          'aside button,aside input,#kit button,#kit select,#export,#choices button,#parameter-open,#save',
         )
         .forEach((item) => item.setAttribute('disabled', ''))
       const result = await mp4(
@@ -316,19 +342,33 @@ export function mount(projects: Release[], initial?: { copy: Copy; look?: Look }
         copy,
         (p) => (text.textContent = '导出中 ' + Math.round(100 * p) + '%'),
       )
-      download(result, (active().look?.solo ?? active().project.id) + '.mp4')
-    } catch (e) {
-      report(e)
+      const { cue, kind } = active().recipe
+      return {
+        blob: result,
+        name: '接个梗.mp4',
+        cuts: kind === 'revision' && !active().look?.solo ? [cue.strike, cue.reveal] : [],
+      }
     } finally {
       busy = false
       text.textContent = '导出 MP4'
       document
         .querySelectorAll(
-          'aside button,aside input,#kit button,#kit select,#export,#choices button',
+          'aside button,aside input,#kit button,#kit select,#export,#choices button,#parameter-open,#save',
         )
         .forEach((item) => item.removeAttribute('disabled'))
     }
   }
+  el('export').onclick = async () => {
+    try {
+      const { blob } = await capture()
+      download(blob, (active().look?.solo ?? active().project.id) + '.mp4')
+    } catch (e) {
+      report(e)
+    }
+  }
+  Object.assign(window, {
+    sampleAPI: { ready: Promise.resolve(), stop: pause, busy: () => busy, capture, restore },
+  })
 }
 // Node uses the same browser encoder for unattended local jobs.
 export async function exportJob(p: Release, copy: Copy) {

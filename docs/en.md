@@ -4,7 +4,7 @@
 
 KinoForm is a local-first video editor for creators and coding agents. Give your agent a reference and your own footage. Keep an editable project, an MP4 and a reusable style. The current interface is in Chinese.
 
-Open the editor in desktop Chrome and select **用一条样片试试** to try the built-in clip. **选择素材** imports media, **保存工程** saves a project and **导出 MP4** exports a movie. Files stay in your browser. Check the data settings of any external agent you use.
+In desktop Chrome, start with [接个梗](https://buttonsprite.github.io/kinoform/samples.html) to rewrite a comedy short or [末班车之后](https://buttonsprite.github.io/kinoform/night.html) to make a vertical pixel story. Each sample saves its own editable JSON. Pixel projects include any imported media. Keep them private. From the main editor, **加入时间线** renders a sample into a single MP4 and splits it at the scene boundaries. Save that source alongside your timeline project. **选择素材** imports media, **保存工程** saves a project and **导出 MP4** exports a movie. Files stay in your browser. Check the data settings of any external agent you use.
 
 For local automation, install Node.js 24, Chrome, FFmpeg and ffprobe. Run the following commands from the project root.
 

@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1b1d'/%3E%3Cpath fill='%23d6f677' d='M6 5h6v9l9-9h7L17 16l11 11h-8l-8-9v9H6z'/%3E%3C/svg%3E">
 <style>
+#feedback-link{font-size:12px;color:var(--muted);text-decoration:none;margin-left:auto}
 :root{color-scheme:dark;--lime:#d6f677;--muted:#a1a4a8;--line:#313337;--panel:#1a1b1d;--control:#282a2d}
 *{box-sizing:border-box}
 body{margin:0;background:#101113;color:#f1f2ee;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -112,7 +113,7 @@ progress{width:100%;accent-color:var(--lime);height:6px}
  .command button{font-size:0;gap:0}.command #rough{font-size:12px}
  .mobileAdd{display:inline-flex!important}
 }
-@media(min-width:971px){.mobileAdd{display:none!important}}
+@media(min-width:971px){#mobileSources,.mobileAdd{display:none!important}}
 @media(max-width:720px){
  body{font-size:13px}header{height:55px;padding:0 12px;gap:10px}.brand{font-size:16px}.brand svg{width:25px}.actions{gap:0}#saveFilm span,#open span,#name{display:none}#new{font-size:12px;padding:6px}#export{padding:7px 9px;font-size:12px}
  main{display:flex;flex-direction:column;height:auto;min-height:0}
@@ -177,13 +178,14 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 <h2 id="emptyTitle">把素材拖到这里</h2>
 <p id="emptyText">按顺序拼接，或让 KinoForm 自动粗剪</p>
 <button class="strong" id="load">选择素材</button>
-<button id="demo">用一条样片试试 →</button>
+<!-- SAMPLE -->
 </div>
 <div id="viewer" hidden><canvas id="view" width="1280" height="720" aria-label="预览成片"></canvas></div>
 <div id="transport" class="zone" hidden><button id="play" title="播放或暂停"><svg viewBox="0 0 24 24"><path id="playIcon" fill="currentColor" stroke="currentColor"/></svg></button><input type="range" id="seek" min="0" value="0" step="1" aria-label="播放进度"><time id="clock">00:00</time><button id="full" title="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 </section>
 <section id="timeline"><div class="bar">
 <div class="time"><span>镜头</span><small id="total">0 段</small></div>
+<a id="feedback-link" href="https://github.com/buttonsprite/kinoform/issues/new?template=trial.yml" target="_blank" rel="noopener noreferrer" title="在 GitHub 公开反馈，请勿附上私人素材">试用反馈 ↗</a>
 <div class="command">
 <button id="more" class="mobileAdd" title="导入素材"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button>
 <button id="undo" title="撤销"><svg viewBox="0 0 24 24"><path d="M10 5 3 11l7 6M3 11h11q6 0 6 8"/></svg></button>
@@ -192,7 +194,7 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 <button id="copy" title="复制镜头"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13"/></svg>复制</button>
 <button id="del" title="移除镜头"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V3h6v4M6 7l1 14h10l1-14"/></svg>移除</button>
 <button id="rough" class="secondary">自动粗剪</button>
-</div></div><div id="clips"></div>
+</div></div><div id="clips"></div><div id="mobileSources"></div>
 </section>
 <aside>
 <div id="tabs"><button data-tab="style" aria-selected="true">风格</button><button data-tab="clip">镜头</button><button data-tab="film">成片</button></div>
@@ -308,5 +310,6 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 <div id="rt-error" role="alert"></div>
 <div class="row"><button id="rt-export">保存轨道</button><button id="rt-apply" class="strong">应用风格</button></div>
 </dialog>
+<!-- SAMPLE-DOCS -->
 <!-- BOOT -->
 </body></html>

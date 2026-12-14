@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>末班车之后 · KinoForm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c111e;color:#f6f4ed;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;--a:#ffce89;--ice:#91eee2;--edge:#2a354e;--paper:#161e30;--dim:#a6b5cc}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,2.9vw,34px);letter-spacing:-1px}h2{font-size:16px;letter-spacing:-.3px}button,input,textarea,select{font:inherit;color:inherit}button,select,.file{cursor:pointer}button,.file{white-space:nowrap;background:#202c43;padding:8px 13px;border-radius:7px;border:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}button:hover,.file:hover{background:#2b3d58;color:white}button:disabled{opacity:.4;cursor:default}button:focus-visible,textarea:focus,input:focus,select:focus{outline:2px solid var(--ice);outline-offset:1px}button svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}select,input:not([type=range],[type=file],[type=checkbox]),textarea{background:#11192a;border-radius:6px;border:1px solid #35425b;padding:8px 9px;min-width:0;width:100%}textarea{display:block;resize:vertical;min-height:79px;font-size:16px;line-height:1.55;letter-spacing:.2px}input[type=checkbox],input[type=range]{accent-color:var(--ice)}
+small,.muted,label{color:var(--dim);font-size:13px}label input,label select{margin-top:5px;color:white}label{min-width:0}select{color:#e4ecfb}div[hidden],span[hidden],button[hidden],p[hidden],input[hidden]{display:none!important}
+.mono,output,time{font:13px ui-monospace,Menlo,monospace;letter-spacing:-.25px;font-variant-numeric:tabular-nums}
+header{padding:13px 3.2%;background:#0c111ef0;border-bottom:1px solid var(--edge)}header,.row,.split,nav,.stack,.controls{display:flex;align-items:center;gap:11px}.split,header{justify-content:space-between}.brand{font-size:19px;font-weight:740;letter-spacing:-.6px}.brand svg{width:36px;height:28px}header .mute{font-size:13px;color:#99a7c2;padding-left:16px;border-left:1px solid #34445d}header button{padding:9px 15px}
+#export{background:var(--a);color:#1a1b20;font-weight:700}#export:hover{background:#fcdcb0}.layout{display:grid;grid-template-columns: minmax(340px,.78fr) minmax(490px,1.15fr);gap:clamp(34px,5vw,80px);max-width:1210px;width:93%;margin:26px auto 50px}
+.viewer{position:sticky;top:24px;align-self:start;text-align:center}.picture{width:min(100%,calc((100dvh - 216px) * .5625));min-width:284px;max-width:430px;margin:auto;position:relative;box-shadow:0 0 100px #27345154}canvas{width:100%;height:auto;display:block;cursor:pointer;aspect-ratio:9/16;border-radius:6px}#wait{position:absolute;inset:0;display:grid;place-items:center;background:#1b2643;border-radius:6px}
+.controls{max-width:455px;margin:16px auto 12px}#play{width:46px;height:37px;color:#0d1730;background:var(--ice)}.controls input{width:100%;min-width:0;flex:1}#sound{background:none;padding:7px}#sound[aria-pressed=false]{text-decoration:line-through;color:var(--dim)}
+#rail{display:flex;max-width:455px;margin:0 auto;gap:4px}#rail button{display:block;padding:0 4px;flex-shrink:1;flex-basis:0;min-width:7px;height:25px;line-height:25px;background:#1a2a42;color:var(--dim);border-radius:3px;overflow:hidden;font-size:12px;text-overflow:ellipsis}#rail button.current{background:#27555f;color:#abfff4}
+.right{min-width:0}.right>.split{margin-bottom:18px}.right h1{margin:0}.right .hint{margin-top:4px;color:var(--dim)}
+
+.brief{padding:14px;background:var(--paper);border:1px solid var(--edge);border-radius:11px;margin-bottom:13px}.brief textarea{background:none;border:none;padding:4px;min-height:56px}.brief .split{padding:8px 1px 0}#generate{background:#27444d;color:var(--ice);font-weight:650}.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:22px}.choices select,.choices input{height:39px}
+#add{font-size:13px;background:none;padding-right:0;color:var(--ice)}
+#shots{margin-top:5px}.cut{display:grid;grid-template-columns:86px 1fr;gap:14px;padding:11px 0;border-top:1px solid var(--edge)}.thumb{position:relative;padding:0;overflow:hidden;border-radius:6px;background:none}.thumb img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:50% 45%}.thumb span{font-size:12px;position:absolute;bottom:0;left:0;right:0;color:white;background:linear-gradient(transparent,#040b20);padding:14px 2px 3px}.cut.current .thumb{outline:2px solid var(--ice);outline-offset:-1px}.cutmain{display:grid;gap:8px;min-width:0}.cutTop{display:grid;grid-template-columns:minmax(85px,1fr) 83px auto;gap:8px;min-width:0}.cutTop select,.cutTop input{height:34px}.duration{position:relative;margin:0}.duration input{padding-right:18px!important;margin:0}.duration small{position:absolute;right:7px;top:6px;pointer-events:none}.btns{display:flex;align-items:center;justify-content:flex-end}.btns button{padding:4px 5px;color:var(--dim);background:none}.btns button:hover{color:white;background:var(--edge)}
+.field{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px}.field input{font-size:14px;padding:6px 9px!important;margin:0}
+#changes{font-size:12px;color:var(--a)}.actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--edge);padding-top:16px}.actions label{display:flex;align-items:center;gap:5px}.actions input{margin:0}.file{font-size:14px;color:white}#files{margin:12px 0;display:flex;gap:10px;flex-wrap:wrap}.badge{background:#142b3e;font-size:13px;color:var(--ice);overflow-wrap:anywhere;white-space:normal;max-width:100%}
+summary{color:var(--dim);cursor:pointer}details{font-size:13px;color:#c3cee0;border-top:1px solid var(--edge);padding-top:15px}details p{margin:8px 0}
+#notice{position:fixed;z-index:7;bottom:20px;left:50%;transform:translateX(-50%);max-width:90%;padding:12px 19px;color:#142240;background:#fce5bd;box-shadow:0 10px 40px #0007;border-radius:8px}
+#busy{position:fixed;z-index:10;inset:0;background:#060913cc;display:grid;place-items:center}#busy>div{max-width:90%;width:350px;border-radius:15px;background:var(--paper);padding:23px}#busy progress{width:100%;margin-top:18px;accent-color:var(--ice)}
+@media(max-width:870px){.layout{grid-template-columns:1fr;gap:22px;width:min(94%,620px);margin-top:15px}.viewer{position:static}.picture{min-width:0;width:min(100%,29vh)}header{gap:6px;padding:12px 2%}.brand{font-size:16px;gap:6px}header .mute{display:none}header button{padding:8px 9px;font-size:13px}nav{gap:5px}.choices{grid-template-columns:1fr 1fr;gap:7px 12px}.cut{grid-template-columns:65px minmax(0,1fr);gap:11px}.cutTop{grid-template-columns:minmax(0,1fr) 63px auto;gap:3px}.btns button{padding:3px!important}.cutTop input,.cutTop select{font-size:12px;padding-inline:4px!important}.field{grid-template-columns:52px 1fr}.field input{font-size:13px}.cutTop select{padding:6px}.btns button{padding:5px}.right h1{font-size:23px}label,small{font-size:12px}.brief{padding:10px}.brief small{max-width:60%}.brand svg{width:26px}.actions{gap:7px}.actions label{font-size:13px}}
+@media(max-width:440px){.brand span{display:none}.brand svg{width:34px}#export svg{display:none}}
+</style></head><body>
+<header><div class="row brand"><svg viewBox="0 0 36 28" fill="#8de7e5"><path d="M7 2H29V4H32V22H28V26H24V22H12V26H8V22H4V5H7Z"/><path fill="#17263d" d="M7 7H29V15H7Z"/><path fill="#ffcc88" d="M8 17H12V20H8ZM24 17H28V20H24ZM16 8H19V14H16Z"/></svg><span>KinoForm</span><span class="mute">8-bit 像素片场</span></div>
+<nav><button id="open">打开项目</button><button id="save">保存项目</button><button id="export"><svg viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出 MP4</button></nav></header>
+<main class="layout"><section class="viewer"><div class="picture"><canvas id="canvas" width="720" height="1280" aria-label="预览"></canvas><div id="wait">正在布景…</div></div>
+<div class="controls"><button id="play" aria-label="播放"></button><input id="seek" type="range" min="0" step="1" value="0" aria-label="时间线"><output id="clock"></output><button id="sound" aria-pressed="true">声音</button></div>
+<div id="rail"></div>
+</section>
+<section class="right">
+<div class="split"><div><h1>末班车之后</h1><p class="hint">改写故事，或把你的录屏放进电脑。</p></div><span id="changes"></span></div>
+
+<div class="brief"><textarea id="brief" rows="2" maxlength="300" aria-label="写一句故事"></textarea><div class="split"><small>用 / 分镜，「」里的话会上屏。</small><button id="generate">按这句排镜</button></div></div>
+<div class="choices">
+<label>城市时间<input type="time" id="time" value="23:58"></label>
+<label>天气<select id="weather"><option>雨</option><option>晴夜</option><option>雪</option><option>流萤</option></select></label>
+<label>列车<select id="train"><option>向右</option><option>反向</option><option>无列车</option></select></label>
+<label>电脑动画<select id="screen"><option>消息</option><option>进度</option><option>文件</option></select></label>
+</div>
+<div class="split"><h2>分镜</h2><button id="add">＋ 添加镜头</button></div>
+<div id="shots"></div>
+<div class="actions">
+<button class="file" id="choosePhoto">放入截图或录屏</button>
+<button class="file" id="chooseAudio">导入口播</button>
+<label><input id="stationTrain" type="checkbox">站台过车</label><label><input id="caption" type="checkbox" checked>对白框</label>
+<label><input id="cat" type="checkbox" checked>猫的反应</label>
+<label><input id="audio" type="checkbox" checked>环境与拟音</label>
+</div><div id="files"></div>
+<details><summary>制作指南</summary>
+<p>试着写下「22:30，小雪。楼外：只剩一扇窗亮着 / 工作室：电脑弹出“交稿成功” / 站台：小橘在等我」。按这句排镜将重排画面并保留已导入的原件。单句也可以直接生成三镜短片。</p>
+<p>这里用本地规则识别时间、天气、分句和地点。取景地有楼外、工作室和站台。点「全景」可以换成近景。可以换顺序或重复使用，最多九镜。像素镜头每镜 1 到 15 秒。每个导入文件上限为 24 MB。截图或录屏会等比置入电脑屏幕。每个工作室镜头从原片开头取画面，最长 15 秒，按 12 fps 播放，不混入录屏声音。清空屏幕文字可看全图。口播从第一帧开始，超过片长时需先加长镜头。</p>
+<p>用桌面 Chrome 打开。保存的项目包含导入的口播、录屏和图片，只交给可查看原件的人。生成的视频为竖版 1080 × 1920、24 fps。所有编辑都在本机完成。</p></details>
+</section></main>
+<input id="projectInput" type="file" accept=".json" hidden><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov" hidden><input id="audioInput" type="file" accept="audio/*,.m4a,.wav,.mp3" hidden>
+<div id="notice" role="status" hidden></div>
+<div id="busy" hidden><div><div class="split"><b id="pct">正在导出</b><button id="cancel">取消</button></div><progress max="1"></progress></div></div>
+<!-- BOOT -->
+</body></html>

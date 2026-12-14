@@ -201,6 +201,7 @@ try {
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   await p.click('#new')
   await p.click('#demo')
+  await p.click('#use-sample')
   await p.locator('#clips button').nth(2).waitFor()
   assert.equal(await p.locator('#clips button').count(), 3)
   assert.deepEqual(errors, [])

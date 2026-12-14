@@ -60,12 +60,46 @@ ${license}
         ');const photoEl=document.getElementById("press-photo");if(photoEl && !photoEl.naturalWidth)photoEl.onload=init;else init();</script>',
     )
 }
+export async function nightPage() {
+  // No directory glob. Only these three public plates can enter the sample.
+  const art = Object.fromEntries(
+    ['city', 'studio', 'station'].map((key) => [
+      key,
+      readFileSync('assets/night/' + key + '.webp').toString('base64'),
+    ]),
+  )
+  const code = await compile('web/night/app.js', 'PixelStudio')
+  return readFileSync('web/night/index.html', 'utf8').replace(
+    '<!-- BOOT -->',
+    () =>
+      '<!-- Mediabunny 1.66.7 MPL-2.0 https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.7.tgz -->' +
+      '<script type="application/json" id="plates">' +
+      escape(art) +
+      '</script><script>' +
+      code +
+      '</script>',
+  )
+}
 export async function filmPage(
   kit: Release = catalog().find((p) => p.bundle.project.id === 'punchline@1.1.0')!,
+  examples?: { night: string; punchline: string },
 ) {
   if (kit?.bundle.style.layout !== 'variety') throw Error('请提供带动效库的项目')
   const code = await compile('web/editor.ts', 'FilmStudio')
-  const template = readFileSync('web/editor.html', 'utf8')
+  let template = readFileSync('web/editor.html', 'utf8')
+  if (examples) {
+    template = template
+      .replace('<!-- SAMPLE -->', () => readFileSync('web/samples.html', 'utf8'))
+      .replace(
+        '</head>',
+        () => '<style>' + readFileSync('web/samples.css', 'utf8') + '</style></head>',
+      )
+      .replace(
+        '<!-- SAMPLE-DOCS -->',
+        () => '<script id="sample-docs" type="application/json">' + escape(examples) + '</script>',
+      )
+  } else
+    template = template.replace('<!-- SAMPLE -->', '<button id="demo">用一条样片试试 →</button>')
   const notices = readFileSync('node_modules/zod/LICENSE', 'utf8')
   return template.replace(
     '<!-- BOOT -->',
@@ -82,16 +116,15 @@ export async function filmPage(
   )
 }
 export async function buildSite() {
-  const releases = catalog(),
-    page = await pageFactory()
+  const releases = catalog()
+  const [page, night] = await Promise.all([pageFactory(), nightPage()])
   // Build from scratch. Neither stale packages nor files dropped into dist get published.
   const stage = mkdtempSync('.build-')
   try {
-    writeFileSync(join(stage, 'index.html'), await filmPage())
-    writeFileSync(
-      join(stage, 'samples.html'),
-      page(releases.filter((p) => p.bundle.recipe.kind === 'revision')),
-    )
+    const punchline = page(releases.filter((p) => p.bundle.recipe.kind === 'revision'))
+    writeFileSync(join(stage, 'samples.html'), punchline)
+    writeFileSync(join(stage, 'night.html'), night)
+    writeFileSync(join(stage, 'index.html'), await filmPage(undefined, { night, punchline }))
     const entries = releases.map((p) => {
       const id = p.bundle.project.id
       const folder = join(stage, 'p', id)
@@ -109,7 +142,7 @@ export async function buildSite() {
     writeFileSync(join(stage, 'catalog.json'), json({ format: 1, projects: entries }))
     writeFileSync(
       join(stage, '_headers'),
-      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\n",
+      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\n",
     )
     writeFileSync(
       join(stage, '404.html'),

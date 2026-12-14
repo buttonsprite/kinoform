@@ -1,0 +1,225 @@
+/* Sample picker in the workbench's existing media drop zone. */
+#empty:has(#sample-list) {
+  border: none;
+  background: none;
+  overflow: auto;
+  padding: 10px 0;
+  justify-content: safe center;
+}
+#empty:has(#sample-list) .poster {
+  display: none;
+}
+#empty:has(#sample-list) #emptyTitle {
+  font-weight: 650;
+  font-size: clamp(19px, 2vw, 28px);
+  margin-top: 0;
+}
+#empty:has(#sample-list) #load {
+  margin-top: 17px;
+  width: 155px;
+}
+#sample-list {
+  width: min(100%, 700px, calc(84dvh - 213px));
+  margin-top: clamp(21px, 4.3vh, 44px);
+}
+.sample-intro {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #bbbdbf;
+  font-weight: 520;
+  font-size: 13px;
+  margin-bottom: 13px;
+}
+.sample-intro i {
+  height: 1px;
+  background: #323436;
+  flex: 1;
+}
+.sample-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 20px);
+}
+#sample-list .sample {
+  margin: 0;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  white-space: normal;
+  text-align: left;
+  color: #f8f9f4;
+}
+#sample-list .sample:hover {
+  background: transparent;
+  color: var(--lime);
+}
+.sample-art {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  background: #212328;
+  border-radius: 9px;
+}
+.sample-art time {
+  position: absolute;
+  bottom: 8px;
+  right: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  background: #0b0d10cd;
+}
+.sample-art img,
+.sample-art canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 50% 30%;
+  transition: transform 0.24s ease-out;
+}
+.sample-info {
+  display: flex;
+  gap: 7px;
+  padding: 11px 1px 0;
+  align-items: center;
+  justify-content: space-between;
+}
+.sample-info strong,
+.sample-info small {
+  display: block;
+  font-size: 16px;
+  line-height: 1.36;
+}
+.sample-info small {
+  font-size: 12px;
+  color: #a8adb3;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.sample-info svg {
+  color: #c8cece;
+}
+.sample:hover .sample-info svg {
+  color: var(--lime);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sample:hover .sample-art > *:first-child {
+    transform: scale(1.03);
+  }
+}
+#sample-window {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #101113;
+  padding: 0;
+}
+#sample-window[open] {
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr);
+}
+#sample-window::backdrop {
+  background: #101113;
+}
+body:has(#sample-window[open]) {
+  overflow: hidden;
+}
+#sample-window iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.sample-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 19px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.sample-bar button {
+  font-size: 13px;
+  padding: 6px 11px;
+}
+#exit-sample {
+  padding-left: 1px;
+}
+#sample-error {
+  color: #ffb688;
+  overflow: auto;
+  max-height: 47px;
+  font-size: 12px;
+}
+#feedback-link:hover {
+  color: var(--lime);
+}
+@media (max-height: 790px) and (min-width: 721px) {
+  #empty:has(#sample-list) #emptyTitle {
+    font-size: 21px;
+    margin-bottom: 1px;
+  }
+  #empty:has(#sample-list) #load {
+    margin-top: 10px;
+    height: 36px;
+  }
+  #sample-list {
+    width: min(100%, calc(100vh - 360px));
+    min-width: min(100%, 340px);
+    margin-top: 18px;
+  }
+  .sample-intro {
+    margin-bottom: 8px;
+  }
+  .sample-info {
+    padding-top: 7px;
+  }
+}
+@media (max-width: 720px) {
+  #stage:has(#sample-list):has(#empty:not([hidden])) {
+    height: auto;
+    min-height: 320px;
+  }
+  #empty:has(#sample-list) #emptyTitle {
+    font-size: 20px;
+  }
+  #sample-list {
+    margin-top: 22px;
+    min-width: 100%;
+    width: 100%;
+  }
+  .sample-info strong {
+    font-size: 14px;
+  }
+  .sample-info small {
+    font-size: 11px;
+  }
+  .sample-art time {
+    font-size: 10px;
+    bottom: 4px;
+    right: 5px;
+  }
+  .sample-info svg {
+    display: none;
+  }
+  .sample-bar {
+    padding: 0 11px;
+    gap: 4px;
+  }
+  #feedback-link {
+    font-size: 11px;
+  }
+}

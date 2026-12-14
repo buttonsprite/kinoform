@@ -16,7 +16,7 @@
 ## 从开发到交付
 
 1. 在 `library/` 内添加已脱敏的方案、风格和项目 JSON。新增版本用新文件名和新 ID，项目引用精确版本。保留需要继续运行的历史文件。私有版本用 `fork` 保存在本地。
-2. 只有列入 `showcase.json` 的项目和它引用的两份配置才会进入网页。通过 `node src/cli.ts lock` 登记新版本，审阅 `catalog.lock.json`，同一 ID 的内容变化会报错。摘要覆盖项目数据，重现运行环境还需保留对应 Git 版本、依赖锁和字体。首页是完整影片编辑器，只内嵌一套示例元素库。旧模板仍可按版本单独访问。
+2. 只有列入 `showcase.json` 的项目和它引用的两份配置才会进入模板目录。通过 `node src/cli.ts lock` 登记新版本，审阅 `catalog.lock.json`，同一 ID 的内容变化会报错。摘要覆盖项目数据，重现运行环境还需保留对应 Git 版本、依赖锁和字体。首页内嵌《接个梗》和《末班车之后》两个独立页面，分别对应 `samples.html` 和 `night.html`。后者单独构建，只读取 `assets/night/` 中指定的三张 WebP。旧模板仍可按版本单独访问。
 3. 执行 `npm test`，检查 `dist/catalog.json` 和各独立页面。构建过程会重建 `dist/`，不要手动存放其他文件。私有库环境变量不会加入公开构建。首次添加 Git 远端前检查 `git status --short` 和实际文件清单，避免把商业资料或用户输入带入历史。
 4. 需要网站时可使用 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) 指向 `dist/`，见 [配置](../wrangler.jsonc)。下列命令仅用于本地预览和部署演练，不会发布站点。
 
@@ -30,6 +30,7 @@ npx wrangler@4.171.1 dev --local --ip 127.0.0.1 --port 8866
 
 ```sh
 STUDIO_URL=http://127.0.0.1:8866/ node test/editor.ts
+STUDIO_URL=http://127.0.0.1:8866/ node test/samples.ts
 npx wrangler@4.171.1 deploy --dry-run --outdir .local/worker-test
 ```
 

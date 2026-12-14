@@ -21,3 +21,4 @@ dist/
 *.tracks.json
 *.anchors.json
 *.mp4.json
+*.night.json
