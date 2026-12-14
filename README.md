@@ -10,7 +10,7 @@
 
 ## 从哪里开始
 
-- **想先试一条视频。** 用桌面 Chrome 打开《谁动了布丁》，比较四种剪法，点「换片」放入自己的素材。也可以选《末班车之后》写一个像素故事。无需注册。
+- **想先试一条视频。** 用桌面 Chrome 打开《开反的列车》，试试[实拍推理](https://buttonsprite.github.io/kinoform/?demo=case)和[对称喜剧](https://buttonsprite.github.io/kinoform/?demo=chapter)。点击转场名回看切点。也能直接导入自己的素材。
 - **已经有喜欢的参考片。** 在「风格」里点「拆解参考片」，查看主画面、字幕、花字、贴纸、动效、转场和声音。核对需要的部分，保存为自己的风格。
 - **想复用一段运动。** 在「镜头」里打开「主体归位」。选择图片和录屏，把大图缩回相册缩略图。给落地时刻加一道跟随目标的闪光。下一期重新选图和落点。[镜头教程](./docs/scenes.md)
 
@@ -71,16 +71,17 @@ node src/cli.ts film render .local/edit.film.json .local/final.mp4
 
 ## 示例和组件
 
-两条样片各自有独立的画面、声音和工程。也可以回到首页，直接导入自己的原始素材。
+从铁路实拍、黑猫照片或像素场景开始。自己的素材和工程保存在本机。
 
 | 样片 | 可以改什么 | 下次如何接着做 |
 | --- | --- | --- |
-| [谁动了布丁](https://buttonsprite.github.io/kinoform/?demo=comedy) · 横版四镜 | [综艺反应](https://buttonsprite.github.io/kinoform/?demo=comedy)、[证据推理](https://buttonsprite.github.io/kinoform/?demo=case)、[对称喜剧](https://buttonsprite.github.io/kinoform/?demo=chapter)、[红黑漫画](https://buttonsprite.github.io/kinoform/?demo=rush)共用同一组素材 | 「保存工程」保留分镜和文字，「导出风格文件」带走剪法 |
+| [开反的列车](https://buttonsprite.github.io/kinoform/?demo=case) · 铁路实拍 | [六个转场](./docs/rail.md)、移动焦点、现场声、机械拟音 | 保留镜头工程或单独导出风格 |
+| [谁动了布丁](https://buttonsprite.github.io/kinoform/?demo=comedy) · 横版四镜 | 用同组照片比较综艺、推理、对称喜剧和红黑漫画 | 「保存工程」保留分镜和文字，「导出风格文件」带走剪法 |
 | [末班车之后](https://buttonsprite.github.io/kinoform/night.html) · 竖版 8-bit 故事 | 用 / 分镜，调整时间、天气和拟音，替换电脑里的录屏或加入口播。[用本地 Agent 排镜](./docs/agent.md#像素故事) | 「保存项目」下载含所选素材的 .night.json |
 
 [四种剪法和 Agent 用法](./docs/directions.md)包含视觉、动效、声音、剪辑和叙事的规则。综艺元素还可以[独立导出](./docs/punchline.md)。
 
-《谁动了布丁》直接在主时间线上编辑。点击「打开工程」可重新载入 JSON。你自己添加的原片需另行保留。
+《开反的列车》和《谁动了布丁》直接在主时间线上编辑。点击「打开工程」可重新载入 JSON。你自己添加的原片需另行保留。
 
 《末班车之后》有独立的像素编辑器。先保存像素项目，再点「加入时间线」即可合成 MP4 并按切点分段。请同时点「保存样片原文件」，重开时一起选中主工程 JSON 和原片。
 

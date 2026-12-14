@@ -1,3 +1,6 @@
+import { joinSound } from '../src/joins.ts'
+import { addJoinSound } from './foley.ts'
+import { heldFrames } from './composite.ts'
 import { soundCue } from '../src/stage.ts'
 import { addFoley } from './foley.ts'
 import { compositor } from './composite.ts'
@@ -6,6 +9,7 @@ import type { Bundle } from '../src/model.ts'
 import { still, type Media } from './media.ts'
 
 export class Player {
+  held: ReturnType<typeof heldFrames>
   canvas: HTMLCanvasElement
   picture = document.createElement('video')
   context?: AudioContext
@@ -33,6 +37,7 @@ export class Player {
   ) {
     this.canvas = canvas
     this.media = media
+    this.held = heldFrames(kit, media)
     this.paint = compositor(canvas, kit, media)
     this.picture.playsInline = true
     this.tick = tick
@@ -57,9 +62,11 @@ export class Player {
     const { i, c, start } = locate(m, frame),
       a = this.media.get(c.source)!
     try {
+      const outgoing = await this.held(m, i, start, total, frame - start)
+      if (gen !== this.generation) return
       const img = await still(a, c.in + frame - start)
       if (gen === this.generation)
-        this.paint(m, i, frame, start, total, img, a.info.width, a.info.height)
+        this.paint(m, i, frame, start, total, img, a.info.width, a.info.height, outgoing)
     } catch (e) {
       if (gen === this.generation) this.fault(e)
     }
@@ -92,7 +99,10 @@ export class Player {
       try {
         const jobs = []
         const cue = soundCue(m.style, c)
-        const ctx = cue || c.takes?.length ? (this.context ??= new AudioContext()) : null
+        const join = joinSound(m, i)
+        const outgoing = await this.held(m, i, start, total, base - start)
+        if (!current()) return
+        const ctx = cue || join || c.takes?.length ? (this.context ??= new AudioContext()) : null
         if (ctx) {
           await ctx.resume()
           await Promise.all(
@@ -113,6 +123,21 @@ export class Player {
           jobs.push(setup(this.talk, this.media.get(m.voice.source)!.url, base / FPS, m.voice.gain))
         await Promise.all(jobs)
         if (!current()) return
+        if (ctx && join && join.frames + join.start > base - start) {
+          const buf = new AudioBuffer({
+            length: (join.frames + join.start - (base - start)) * 2000,
+            sampleRate: 48000,
+            numberOfChannels: 2,
+          })
+          addJoinSound(buf, join, m.style.direction!.audio.gain, base - start)
+          const fx = ctx.createBufferSource()
+          fx.buffer = buf
+          fx.connect(ctx.destination)
+          this.pending.add(fx)
+          fx.onended = () => this.pending.delete(fx)
+          fx.start()
+        }
+        if (spans[i + 1]) void this.held(m, i + 1, end, total)?.catch(() => {})
         if (ctx && cue) {
           const n = base - start,
             from = Math.max(n, cue.from)
@@ -177,6 +202,7 @@ export class Player {
             a.image ?? this.picture,
             a.info.width,
             a.info.height,
+            outgoing,
           )
           this.tick(this.frame)
           this.animation = requestAnimationFrame(update)

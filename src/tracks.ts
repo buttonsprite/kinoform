@@ -1,3 +1,4 @@
+import { joinPlan, cutNames } from './joins.ts'
 import { roleNames, soundNames, phase, labels } from './direction.ts'
 import { soundCue } from './stage.ts'
 import { slot, move, routineSpec } from './graphics.ts'
@@ -175,7 +176,14 @@ export function projectTracks(m: Film, assets: Asset[]): Tracks {
         add('fx', start, end, labels[d.visual] + ' · ' + roleNames[c.beat.role], {
           evidence: reason,
         })
-      if (d.edit.cut !== 'straight' && d.motion.amount && t.offset < 6)
+      const join = joinPlan(m, i),
+        cut = c.beat.cut ?? d.edit.cut
+      if (join) {
+        const stop = Math.min(end, start + join.start + join.frames)
+        add('cut', start, stop, cutNames[join.kind], { evidence: reason })
+        if (d.audio.gain && c.beat.sound !== 'none')
+          add('audio', start, stop, '转场 · ' + cutNames[join.kind], { evidence: reason })
+      } else if (i && ['snap', 'shutter', 'wedge'].includes(cut) && d.motion.amount && t.offset < 6)
         add('cut', start, Math.min(end, start + 6 - t.offset), '入镜 · ' + labels[d.visual], {
           evidence: reason,
         })

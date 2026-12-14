@@ -1,3 +1,4 @@
+import { options } from './joins.ts'
 import { z } from 'zod'
 
 // A style carries decisions and relative time, never a line of dialogue or a file.
@@ -29,6 +30,14 @@ export type Mode = (typeof modes)[number]
 export type Role = (typeof roles)[number]
 export const beatSpec = z.strictObject({
   role,
+  path: z
+    .array(z.tuple([z.int().nonnegative(), unit, unit]))
+    .min(2)
+    .max(180)
+    .refine((a) => a.every((p, i) => !i || p[0] > a[i - 1][0]))
+    .optional(),
+  cut: z.enum(options).optional(),
+  frames: z.int().min(4).max(30).optional(),
   text: z.string().max(24).default(''),
   x: unit.default(0.5),
   y: unit.default(0.5),
@@ -39,6 +48,7 @@ export const beatSpec = z.strictObject({
 })
 export const directionSpec = z.strictObject({
   version: z.literal(1),
+  edition: z.literal(2).optional(),
   visual: mode,
   motion: z.strictObject({ kind: z.enum(['bounce', 'scan', 'still', 'slash']), amount: unit }),
   audio: z.strictObject({
@@ -46,7 +56,8 @@ export const directionSpec = z.strictObject({
     hits: z.record(role, z.strictObject({ sound: z.enum(sounds), at: unit })),
   }),
   edit: z.strictObject({
-    cut: z.enum(['snap', 'shutter', 'straight', 'wedge']),
+    cut: z.enum(options),
+    frames: z.int().min(4).max(30).optional(),
     lengths: z.record(role, z.int().min(6).max(720)),
   }),
   story: z.strictObject({
@@ -74,22 +85,22 @@ export const recipes: Record<Mode, Direction> = {
   case: recipe(
     'case',
     'scan',
-    'shutter',
+    'detective',
     ['clue', 'setup', 'reaction', 'payoff'],
     [44, 57, 54, 49],
     ['paper', 'shutter', 'hush', 'stamp'],
     [0.04, 0.33, 0.48, 0.22],
-    '先让异常出现，回看现场，核对细节再揭晓。',
+    '放大疑点，翻看底片，把最后一帧留作证物。',
   ),
   chapter: recipe(
     'chapter',
     'still',
-    'straight',
+    'matinee',
     ['setup', 'reaction', 'clue', 'payoff'],
     [60, 60, 60, 72],
     ['paper', 'tap', 'none', 'tap'],
     [0.06, 0.04, 0.1, 0.65],
-    '从全景开始，正面停留，借对称和停顿讲冷笑话。',
+    '用机械翻牌、旋转和横移换景，结尾留一拍。',
   ),
   rush: recipe(
     'rush',
@@ -114,13 +125,18 @@ function recipe(
 ) {
   return directionSpec.parse({
     version: 1,
+    ...(visual === 'case' || visual === 'chapter' ? { edition: 2 } : {}),
     visual,
     motion: { kind, amount: 1 },
     audio: {
       gain: 0.62,
       hits: Object.fromEntries(roles.map((k, i) => [k, { sound: fx[i], at: hit[i] }])),
     },
-    edit: { cut, lengths: Object.fromEntries(roles.map((k, i) => [k, lengths[i]])) },
+    edit: {
+      cut,
+      ...(cut === 'matinee' ? { frames: 20 } : cut === 'detective' ? { frames: 16 } : {}),
+      lengths: Object.fromEntries(roles.map((k, i) => [k, lengths[i]])),
+    },
     story: { order, intent },
   })
 }

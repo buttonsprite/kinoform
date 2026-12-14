@@ -1,3 +1,5 @@
+import { options, cutNames, joinPlan } from '../src/joins.ts'
+import { railStyle, railFilm } from './pudding.ts'
 import { sampleCopy, originals, bundled, drawChoices } from './pudding.ts'
 import {
   roles,
@@ -695,15 +697,15 @@ export function mount(kit: Bundle, release: string) {
     previewFrame = undefined
     return player.play(m)
   }
-  const poster = (m: Film) => Math.min(m.clips[0].out - m.clips[0].in - 1, 18)
+  const poster = (m: Film) => Math.min(m.clips[0].out - m.clips[0].in - 1, railFilm(m) ? 42 : 18)
   const featured = (m: Film) => m.sources.every(bundled)
   function chooseDirection(mode: Mode) {
     try {
       const before = maybeFilm()
       const m = structuredClone(before)
-      sampleCopy(m, mode)
-      const style = preset(mode, m.style.ratio)
       const arrange = featured(m) && canStage(m)
+      if (arrange || !railFilm(m)) sampleCopy(m, mode)
+      const style = railStyle(m, mode)
       if (!featured(m)) style.fit = m.style.fit
       const next = stage(m, style, arrange)
       replace(next, arrange ? 0 : focus, arrange ? poster(next) : player.frame)
@@ -714,6 +716,29 @@ export function mount(kit: Bundle, release: string) {
     }
   }
   drawChoices(chooseDirection)
+  sel('beatCut').add(new Option('随风格', ''))
+  for (const key of options) {
+    sel('editCut').add(new Option(cutNames[key], key))
+    if (key !== 'detective' && key !== 'matinee') sel('beatCut').add(new Option(cutNames[key], key))
+  }
+  async function previewCut(index: number) {
+    const m = maybeFilm(),
+      start = timeline(m)[index].start
+    previewFrame = undefined
+    await player.seek(m, Math.max(0, start - 12))
+    if (movie === m && !player.running) await player.play(m)
+  }
+  click('playEdge', () => previewCut(focus))
+  for (const key of ['beatCut', 'beatLength'])
+    field(key).onchange = () => {
+      const m = structuredClone(maybeFilm()),
+        b = m.clips[focus].beat
+      if (!b || m.clips[focus].locked) return
+      if (key === 'beatCut') b.cut = (val(key) || undefined) as Beat['cut']
+      else b.frames = val(key) ? Math.round(Math.min(30, Math.max(4, +val(key)))) : undefined
+      const p = joinPlan(m, focus)
+      replace(m, focus, timeline(m)[focus].start + (p ? Math.floor(p.frames / 2) : 0))
+    }
   for (const mode of modes) {
     const name = recipes[mode].story.order.map((r) => roleNames[r]).join(' → ')
     sel('editOrder').add(new Option(name, mode))
@@ -735,6 +760,17 @@ export function mount(kit: Bundle, release: string) {
     put('motionLevel', d.motion.amount)
     put('soundLevel', d.audio.gain)
     put('editCut', d.edit.cut)
+    put('joinLength', d.edit.frames ?? 16)
+    const previews = el('previewJoins')
+    previews.replaceChildren()
+    if (movie.clips.length <= 8)
+      movie.clips.forEach((c, i) => {
+        const j = joinPlan(movie!, i)
+        if (!j) return
+        const btn = button('▷ ' + cutNames[j.kind], () => previewCut(i))
+        btn.title = '从切点前半秒播放 · ' + j.frames + ' 帧'
+        previews.append(btn)
+      })
     const order = sel('editOrder')
     order.querySelector('[value="custom"]')?.remove()
     const match = modes.find((mode) => recipes[mode].story.order.join() === d.story.order.join())
@@ -743,7 +779,11 @@ export function mount(kit: Bundle, release: string) {
     const speed = sel('editSpeed')
     speed.querySelector('[value="custom"]')?.remove()
     const factor = [1, 0.75, 1.3].find((f) =>
-      roles.every((r) => Math.round(f * recipes[d.visual].edit.lengths[r]) === d.edit.lengths[r]),
+      roles.every(
+        (r) =>
+          Math.round(f * railStyle(movie!, d.visual).direction!.edit.lengths[r]) ===
+          d.edit.lengths[r],
+      ),
     )
     if (!factor) speed.add(new Option('保留自定时长', 'custom'))
     put('editSpeed', factor ?? 'custom')
@@ -800,6 +840,10 @@ export function mount(kit: Bundle, release: string) {
     el('beatPanel').hidden = !d || !b
     if (!d || !c || !b) return
     put('beatRole', b.role)
+    put('beatCut', b.cut ?? '')
+    put('beatLength', b.frames ?? '')
+    el('playEdge').hidden = focus === 0
+    el('beatCut').closest('div')!.hidden = focus === 0
     put('beatLine', b.text)
     put('beatFocusX', b.x)
     put('beatFocusY', b.y)
@@ -841,6 +885,7 @@ export function mount(kit: Bundle, release: string) {
         slot.in = 0
         if (slot.beat) {
           slot.beat.x = slot.beat.y = 0.5
+          delete slot.beat.path
           if (prev.sources.some((s) => s.file === c.source && bundled(s))) slot.beat.text = ''
         }
         const next = filmSpec.parse(m)
@@ -860,6 +905,7 @@ export function mount(kit: Bundle, release: string) {
         (b) => {
           if (key === 'beatLine') b.text = val(key)
           if (key === 'beatRole') b.role = val(key) as Beat['role']
+          if (key === 'beatFocusX' || key === 'beatFocusY') delete b.path
           if (key === 'beatFocusX') b.x = +val(key)
           if (key === 'beatFocusY') b.y = +val(key)
           if (key === 'beatSound') b.sound = (val(key) || undefined) as Beat['sound']
@@ -877,12 +923,13 @@ export function mount(kit: Bundle, release: string) {
       player.frame,
     )
   })
-  for (const key of ['motionLevel', 'soundLevel', 'editCut'])
+  for (const key of ['motionLevel', 'soundLevel', 'editCut', 'joinLength'])
     field(key).onchange = () => {
       const s = structuredClone(designs())
       if (!s.direction) return
       s.direction.motion.amount = +val('motionLevel')
       s.direction.audio.gain = +val('soundLevel')
+      s.direction.edit.frames = Math.round(Math.min(30, Math.max(4, +val('joinLength'))))
       s.direction.edit.cut = val('editCut') as Direction['edit']['cut']
       replace(stage(maybeFilm(), s), focus, player.frame)
     }
@@ -896,21 +943,27 @@ export function mount(kit: Bundle, release: string) {
       for (const r of roles)
         d.edit.lengths[r] = Math.min(
           720,
-          Math.max(6, Math.round(recipes[d.visual].edit.lengths[r] * +val('editSpeed'))),
+          Math.max(
+            6,
+            Math.round(railStyle(movie!, d.visual).direction!.edit.lengths[r] * +val('editSpeed')),
+          ),
         )
     s.rhythm = d.story.order.map((r) => d.edit.lengths[r] / 24)
     s.notes = d.story.intent
+    if (railFilm(m) && canStage(m))
+      for (const c of m.clips)
+        if (c.in === 0) c.out = m.sources.find((v) => v.file === c.source)!.frames
     const next = stage(m, s, true)
     replace(next, 0, poster(next))
     previewFrame = poster(next)
   })
-  async function pudding(mode: Mode) {
+  async function sample(mode: Mode, rail = false) {
     await task('正在打开样片', async () => {
-      const pool = await importFiles(originals())
+      const pool = await importFiles(await originals(rail))
       const m = newFilm([...pool.values()].map((x) => x.info))
-      m.name = '谁动了布丁'
+      m.name = rail ? '开反的列车' : '谁动了布丁'
       sampleCopy(m, mode, true)
-      const next = stage(m, preset(mode), true)
+      const next = stage(m, railStyle(m, mode), true)
       open(next, pool)
       tab('style')
       await player.seek(next, poster(next))
@@ -1337,7 +1390,7 @@ export function mount(kit: Bundle, release: string) {
     }
     const all = files.filter((f) => f !== manifest)
     if (m.sources.some(bundled)) {
-      for (const file of originals())
+      for (const file of await originals(m.sources))
         if (
           m.sources.some((s) => s.file === file.name && bundled(s)) &&
           !all.some((x) => x.name === file.name)
@@ -1463,7 +1516,13 @@ export function mount(kit: Bundle, release: string) {
       throw e
     }
   }, say)
-  if (openSample) click('demo', () => pudding('comedy'))
+  if (openSample) {
+    el('demo').onclick = (e) => {
+      e.preventDefault()
+      void sample('comedy').catch(say)
+    }
+    click('rail-demo', () => sample('case', true))
+  }
   click('narrate', () => choose('audio/*,.wav,.m4a', add))
   click('detach', () => {
     const m = structuredClone(maybeFilm())
@@ -1669,7 +1728,13 @@ export function mount(kit: Bundle, release: string) {
   refreshShelf()
   update()
   const requested = new URLSearchParams(location.search).get('demo')
-  if (openSample && modes.some((s) => s === requested)) void pudding(requested as Mode).catch(say)
+  if (openSample && modes.some((s) => s === requested)) {
+    const variant = new URLSearchParams(location.search).get('sample')
+    const rail =
+      variant === 'rail' ||
+      (variant !== 'pudding' && (requested === 'case' || requested === 'chapter'))
+    void sample(requested as Mode, rail).catch(say)
+  }
   return {
     restore: async (manifest: unknown, files: File[]) => {
       await loadProject([

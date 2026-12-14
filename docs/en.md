@@ -4,6 +4,8 @@
 
 KinoForm is a local-first video editor for creators and coding agents. Give your agent a reference and your own footage. Keep an editable project, an MP4 and a reusable style. The current interface is in Chinese.
 
+Try [a railway mystery](https://buttonsprite.github.io/kinoform/?demo=case) or [a four-chapter comedy](https://buttonsprite.github.io/kinoform/?demo=chapter) with the same live-action train clips. Select an incoming shot to change its transition and duration. The hosted editor downloads the four sample files on demand. See [sources and timing](./rail.md).
+
 In desktop Chrome, open [Who took the pudding?](https://buttonsprite.github.io/kinoform/?demo=comedy) to edit four shots on the main timeline. Switch between comedy, investigation, symmetrical chapters and graphic cuts. Save the project to keep the footage references and text, or export the style to reuse timing and sound decisions. For a new project, select your own media and check shot roles before reordering. See [directions](./directions.md).
 
 [After the last train](https://buttonsprite.github.io/kinoform/night.html) has a separate pixel editor. Its project JSON contains imported files. Keep it private. **加入时间线** renders this sample to an MP4 and splits it at the shot boundaries. Save the MP4 alongside the main project. The editor processes media in the browser. Check the privacy settings of any external agent you use.

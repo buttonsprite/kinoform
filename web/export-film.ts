@@ -1,3 +1,6 @@
+import { joinSound } from '../src/joins.ts'
+import { addJoinSound } from './foley.ts'
+import { heldFrames } from './composite.ts'
 import { soundCue } from '../src/stage.ts'
 import { addFoley } from './foley.ts'
 import {
@@ -76,9 +79,11 @@ export async function exportFilm(
   canvas.width = width
   canvas.height = height
   const paint = compositor(canvas, kit, media)
+  const held = heldFrames(kit, media)
   const opts = { bitrate: 5_000_000, width, height }
   const voice = m.voice ? media.get(m.voice.source) : undefined
   const audible =
+    m.clips.some((_, i) => joinSound(m, i)) ||
     m.clips.some((c) => soundCue(m.style, c)) ||
     m.clips.some((c) => c.takes?.some((t) => t.gain)) ||
     !!m.voice?.gain ||
@@ -100,6 +105,8 @@ export async function exportFilm(
   await output.start()
   try {
     for (const { i, c, start, end } of timeline(m)) {
+      const outgoing = await held(m, i, start, total)
+      const join = joinSound(m, i)
       const source = media.get(c.source)!
       function* offsets() {
         for (let n = 0; n < end - start; n++) yield source.start + (c.in + n) / FPS
@@ -131,6 +138,8 @@ export async function exportFilm(
               }
             }
             addFoley(samples, m.style, c, n)
+            if (join && n < join.frames + join.start)
+              addJoinSound(samples, join, m.style.direction!.audio.gain, n)
             for (let ch = 0; ch < 2; ch++) {
               const buffer = samples.getChannelData(ch)
               for (let j = 0; j < length; j++) buffer[j] = Math.max(-1, Math.min(1, buffer[j]))
@@ -139,7 +148,7 @@ export async function exportFilm(
           }
           const img = source.image ?? (await sequence!.next()).value?.canvas
           if (!img) throw Error('无法解码 ' + c.source + ' 第 ' + (c.in + n) + ' 帧')
-          paint(m, i, pos, start, total, img, source.info.width, source.info.height)
+          paint(m, i, pos, start, total, img, source.info.width, source.info.height, outgoing)
           await picture.add(pos / FPS, 1 / FPS)
           progress((pos + 1) / total)
         }

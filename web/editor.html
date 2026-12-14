@@ -163,6 +163,9 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 #directions button[aria-pressed=true]{outline:2px solid var(--lime);outline-offset:-2px;color:var(--lime);background:#303629}
 #directions button:hover{border-color:var(--lime)}
 #intent{font-size:12px;color:#c1c4ca;line-height:1.6}
+#previewJoins{display:flex;gap:6px;flex-wrap:wrap}#previewJoins:empty{display:none}
+#previewJoins button{padding:6px 2px;flex:1;font-size:11px;background:#242828;color:#e3e4de;border:1px solid #393c3f}
+#previewJoins button:hover{color:var(--lime)}
 #script{display:grid;gap:6px}
 #script>div{display:grid;align-items:center;gap:5px;grid-template-columns:35px minmax(0,1fr) 34px}
 #script input{font-size:13px;padding:7px 8px}
@@ -222,11 +225,12 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 <div id="directions"></div>
 <div id="stageOptions" hidden>
 <p id="intent"></p>
-<div id="script"></div>
+<div id="script"></div><div id="previewJoins" aria-label="预览转场"></div>
 <details><summary>动效、拟音和剪辑节奏</summary>
 <div><label>动效幅度<input type="range" min="0" max="1" step=".05" id="motionLevel"></label>
 <label>拟音音量<input type="range" min="0" max="1" step=".05" id="soundLevel"></label>
-<label>入镜方式<select id="editCut"><option value="straight">硬切</option><option value="snap">闪切</option><option value="shutter">快门</option><option value="wedge">斜切</option></select></label>
+<label>转场组合<select id="editCut"></select></label>
+<label>转场时长（帧）<input type="number" id="joinLength" min="4" max="30" step="1"></label>
 <label>叙事顺序<select id="editOrder"></select></label>
 <label>节奏<select id="editSpeed"><option value="0.75">紧凑</option><option value="1">标准</option><option value="1.3">舒缓</option></select></label>
 <button id="restage" class="secondary">按四个角色重排</button>
@@ -256,6 +260,8 @@ progress{width:100%;accent-color:var(--lime);height:6px}
 <section id="clip" class="panel" hidden><div id="need" class="muted">导入素材后，点选一个镜头进行剪辑。</div><div id="clipform" class="panel" hidden>
 <div id="beatPanel" hidden>
 <label>叙事角色<select id="beatRole"><option value="setup">开场</option><option value="clue">线索</option><option value="reaction">反应</option><option value="payoff">揭晓</option></select></label>
+<div class="group"><label>本镜转场<select id="beatCut"></select></label><label>时长（帧）<input type="number" min="4" max="30" id="beatLength" placeholder="随风格"></label></div>
+<button id="playEdge" class="secondary">预览切点</button>
 <label>镜头花字<input id="beatLine" maxlength="24"></label>
 <details><summary>焦点与拟音</summary><div>
 <label>横向焦点<input type="range" id="beatFocusX" min="0" max="1" step=".01"></label>

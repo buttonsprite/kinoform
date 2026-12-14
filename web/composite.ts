@@ -1,3 +1,6 @@
+import { joinPlan, originalIndex } from '../src/joins.ts'
+import { transition } from './joins.ts'
+import { still } from './media.ts'
 import { directFrame } from './art.ts'
 import { graphics } from './graphics.ts'
 import { evaluate } from '../src/scene.ts'
@@ -100,6 +103,7 @@ function activeCue(list: Cue[], f: number) {
 // Only the point-in-time frame and the pinned style determine each export frame.
 export function compositor(canvas: HTMLCanvasElement, kit: Bundle, media?: Media) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  const swap = document.createElement('canvas')
   const layer = document.createElement('canvas')
   layer.width = 1280
   layer.height = 720
@@ -159,6 +163,7 @@ export function compositor(canvas: HTMLCanvasElement, kit: Bundle, media?: Media
     img: CanvasImageSource,
     iw: number,
     ih: number,
+    outgoing?: HTMLCanvasElement,
   ) => {
     const clip = m.clips[i],
       design = m.style
@@ -172,7 +177,8 @@ export function compositor(canvas: HTMLCanvasElement, kit: Bundle, media?: Media
     ctx.fillStyle = design.ink
     ctx.fillRect(0, 0, w, h)
     const s = design.fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih)
-    if (design.direction && clip.beat) directFrame(ctx, design, clip.beat, n, len, i, img, iw, ih)
+    if (design.direction && clip.beat)
+      directFrame(ctx, design, clip.beat, n, len, originalIndex(m, i), img, iw, ih)
     else ctx.drawImage(img, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s)
     const scene = clip.scene
     const motion = scene ? evaluate(scene, clip.in + n) : undefined
@@ -245,6 +251,8 @@ export function compositor(canvas: HTMLCanvasElement, kit: Bundle, media?: Media
       )
       if (anchor) ctx.restore()
     }
+    const join = joinPlan(m, i)
+    if (join && outgoing && n < join.frames + join.start) transition(ctx, outgoing, swap, join, n)
     const sub = activeCue(m.subtitles, frame) ?? clip.caption
     if (sub) caption(ctx, sub, design, w, h, 'sub')
     // Wipes straddle a hard cut; sound and the two source durations never overlap.
@@ -286,4 +294,57 @@ export function stylePreview(canvas: HTMLCanvasElement, style: FilmStyle) {
   c.fillStyle = style.accent
   c.fillText('今天，开拍。', 28, 62, w - 56)
   caption(c, '准备好了吗？', { ...style, size: style.size * 2.4 }, w, h, 'sub')
+}
+
+export function heldFrames(kit: Bundle, media: Media) {
+  let owner: Film | undefined
+  const cache = new Map<number, Promise<HTMLCanvasElement>>()
+  return function held(m: Film, i: number, offset: number, total: number, n = 0) {
+    const p = joinPlan(m, i)
+    if (!p || n >= p.frames + p.start) return
+    if (owner !== m) {
+      cache.clear()
+      owner = m
+    }
+    const existing = cache.get(i)
+    if (existing) return existing
+    const job = (async () => {
+      let j = i - 1,
+        start = offset
+      // A split inside a transition retains its original predecessor.
+      let seek = m.clips[i].beat!.offset
+      while (seek > 0 && j > 0) {
+        const a = m.clips[j],
+          b = m.clips[j + 1]
+        if (
+          a.source !== b.source ||
+          a.out !== b.in ||
+          !a.beat ||
+          a.beat.offset + a.out - a.in !== seek
+        )
+          break
+        seek = a.beat.offset
+        start -= a.out - a.in
+        j--
+      }
+      const c = m.clips[j],
+        source = media.get(c.source)!
+      const image = await still(source, c.out - 1)
+      const cv = document.createElement('canvas')
+      compositor(cv, kit, media)(
+        m,
+        j,
+        start - 1,
+        start - (c.out - c.in),
+        total,
+        image,
+        source.info.width,
+        source.info.height,
+      )
+      return cv
+    })()
+    if (cache.size >= 2) cache.delete(cache.keys().next().value!)
+    cache.set(i, job)
+    return job
+  }
 }

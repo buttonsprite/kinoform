@@ -1,3 +1,4 @@
+import { joinSound } from './joins.ts'
 import { modes } from './direction.ts'
 import { preset, stage, soundCue } from './stage.ts'
 import { z } from 'zod'
@@ -50,6 +51,7 @@ function audit(m: Film, path: string) {
   const [w, h] = dimensions(m.style),
     frames = durationFrames(m)
   const audio =
+    m.clips.some((_, i) => joinSound(m, i)) ||
     m.clips.some((c) => soundCue(m.style, c)) ||
     m.clips.some((c) => c.takes?.some((t) => t.gain)) ||
     !!m.voice?.gain ||

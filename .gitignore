@@ -22,3 +22,7 @@ dist/
 *.anchors.json
 *.mp4.json
 *.night.json
+!/assets/rail/approach.mp4
+!/assets/rail/drive.mp4
+!/assets/rail/turn.mp4
+!/assets/rail/wave.mp4

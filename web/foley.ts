@@ -71,3 +71,51 @@ export function addFoley(dest: AudioBuffer, s: FilmStyle, c: Clip, at: number) {
     }
   }
 }
+
+// Mechanical contacts are scheduled in fractional cut time. There is no music bed.
+export function addJoinSound(
+  dest: AudioBuffer,
+  join: import('../src/joins.ts').JoinPlan,
+  gain: number,
+  frame: number,
+) {
+  const n = join.frames * perFrame,
+    start = (frame - join.start) * perFrame
+  const h = join.kind
+  let seed = 136703
+  const noise = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2147483648 - 1
+  const left = dest.getChannelData(0),
+    right = dest.getChannelData(1)
+  function hit(at: number, level: number, rate: number, decay: number, pan = 0, attack = 0.001) {
+    let filter = 0
+    const j0 = Math.round(at * n)
+    for (let j = j0; j < Math.min(n, j0 + decay * RATE * 7); j++) {
+      filter += rate * (noise() - filter)
+      const a = j - start
+      if (a < 0 || a >= left.length) continue
+      const t = (j - j0) / RATE
+      const val =
+        gain * level * filter * Math.min(1, t / attack, (n - j) / 320) * Math.exp(-t / decay)
+      left[a] += val * (1 - pan)
+      right[a] += val * (1 + pan)
+    }
+  }
+  if (h === 'flip') {
+    for (let j = 0; j < 7; j++) {
+      hit(0.08 + j * 0.04, 0.45, 0.43, 0.012, (j - 3) * 0.19)
+      hit(0.48 + j * 0.051, 1.25, 0.12, 0.021, (j - 3) * 0.19)
+    }
+  } else if (h === 'strip') {
+    for (let j = 0; j < 7; j++) hit(0.08 + j * 0.122, 0.57, 0.46, 0.018, j * 0.14 - 0.42)
+    hit(0.16, 1.5, 0.07, 0.135, 0, 0.091)
+  } else if (h === 'pan' || h === 'spin') {
+    for (let j = 0; j < 5; j++) hit(0.06 + j * 0.116, 0.87, 0.065, 0.09, (j - 2) * 0.37, 0.062)
+    hit(0.79, 1.45, 0.06, 0.043)
+  } else if (h === 'print') {
+    hit(0.12, 1.4, 0.16, 0.041)
+    hit(0.46, 0.45, 0.44, 0.081, -0.2, 0.043)
+  } else {
+    for (let i = 0; i < 6; i++) hit(0.07 + i * 0.052, 0.34, 0.55, 0.009)
+    hit(0.31, 1.7, 0.054, 0.136, 0, 0.1)
+  }
+}

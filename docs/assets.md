@@ -1,5 +1,9 @@
 # 样片素材
 
+## 开反的列车
+
+[实拍来源和许可](./rail.md#实拍来源)记录了两条 CC0 铁路视频、现场声和四个截取片段。
+
 ## 谁动了布丁
 
 [布丁](../assets/pudding/pudding.jpg)、[爪印](../assets/pudding/clue.jpg)、[黑猫](../assets/pudding/witness.jpg)和[舔嘴](../assets/pudding/ending.jpg)来自用 imagegen 生成的一组虚构场景。四版由同一组图像剪成。字形使用本机字体，遮幅、线框、焦点、排版和剪辑由代码实现。拟音来自短噪声和衰减包络，未使用游戏资源、歌曲、影视片段或私有录音。

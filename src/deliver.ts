@@ -83,9 +83,11 @@ export async function nightPage() {
       '</script>',
   )
 }
+const reels = ['turn', 'approach', 'drive', 'wave']
 export async function filmPage(
   kit: Release = catalog().find((p) => p.bundle.project.id === 'punchline@1.1.0')!,
   examples?: { night: string; punchline: string },
+  online = false,
 ) {
   if (kit?.bundle.style.layout !== 'variety') throw Error('请提供带动效库的项目')
   const code = await compile('web/editor.ts', 'FilmStudio')
@@ -102,11 +104,32 @@ export async function filmPage(
         return [id, { data: buf.toString('base64'), hash }]
       }),
     )
+    const rail = Object.fromEntries(
+      reels.map((id) => {
+        const buf = readFileSync('assets/rail/' + id + '.mp4')
+        const hash = createHash('sha256')
+          .update(String(buf.length))
+          .update(buf.subarray(0, 65536))
+          .update(buf.subarray(-65536))
+          .digest('hex')
+        const cover = readFileSync('assets/rail/' + id + '.jpg').toString('base64')
+        return [
+          id,
+          {
+            ...(online
+              ? { integrity: 'sha256-' + createHash('sha256').update(buf).digest('base64') }
+              : { data: buf.toString('base64') }),
+            hash,
+            cover,
+          },
+        ]
+      }),
+    )
     template = template.replace(
       '<!-- SAMPLE-DOCS -->',
       () =>
         '<script type="application/json" id="pudding-art">' +
-        escape(art) +
+        escape({ ...art, ...rail }) +
         '</script><!-- SAMPLE-DOCS -->',
     )
     template = template
@@ -151,7 +174,19 @@ export async function buildSite() {
     for (const name of modes)
       writeFileSync(join(stage, 'styles', name + '.style.json'), json(preset(name)))
     writeFileSync(join(stage, 'night.html'), night)
-    writeFileSync(join(stage, 'index.html'), await filmPage(undefined, { night, punchline }))
+    const online = process.env.KINOFORM_PAGES === '1'
+    if (online) {
+      mkdirSync(join(stage, 'rail'))
+      for (const name of reels)
+        writeFileSync(
+          join(stage, 'rail', name + '.mp4'),
+          readFileSync('assets/rail/' + name + '.mp4'),
+        )
+    }
+    writeFileSync(
+      join(stage, 'index.html'),
+      await filmPage(undefined, { night, punchline }, online),
+    )
     const entries = releases.map((p) => {
       const id = p.bundle.project.id
       const folder = join(stage, 'p', id)
@@ -169,7 +204,7 @@ export async function buildSite() {
     writeFileSync(join(stage, 'catalog.json'), json({ format: 1, projects: entries }))
     writeFileSync(
       join(stage, '_headers'),
-      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\n",
+      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\n",
     )
     writeFileSync(
       join(stage, '404.html'),

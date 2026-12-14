@@ -12,3 +12,5 @@ KinoForm source code is licensed under [MIT](./LICENSE). The following projects 
 Built editor pages include Zod's license text and a link to the exact Mediabunny source archive. The optional HyperFrames adapter copies GSAP from the local installation when exporting an external project. Check the GSAP terms for that use. The hosted editor does not embed GSAP.
 
 Chrome, FFmpeg, ffprobe, Xcode and Apple system frameworks are external tools. They are not included in this distribution. No media from the reference shows or private projects is included. See [image provenance](./docs/assets.md) for the illustrative cutout, the four pastry-shop stills and the pixel scenes.
+
+The four train clips and their posters in assets/rail are derived from CC0 material by Nostrifikator and Alexander Helbig. [Source files, edits and license](./docs/rail.md#实拍来源).
