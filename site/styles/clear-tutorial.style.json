@@ -1,0 +1,22 @@
+{
+  "format": "edit-style/1",
+  "name": "清爽讲解 · Clear Tutorials",
+  "ratio": "9:16",
+  "fit": "contain",
+  "accent": "#d6f677",
+  "ink": "#18191c",
+  "font": "sans",
+  "size": 0.043,
+  "baseline": 0.84,
+  "subtitle": "box",
+  "title": "title.marker",
+  "transition": null,
+  "sticker": null,
+  "emphasis": "fx.underline",
+  "rhythm": [1.75, 2.25, 3, 1.5, 2.75],
+  "notes": "一句只讲一个动作。先看结果，等半秒再加下划线。按结果位置移动标记，短评随后出现，别遮住按钮。需要读字时延长镜头。没有明确重点就跳过标注。\nOne action per line. Hold the result for half a second before underlining it. Move the mark to the result, then add an aside clear of any controls. Leave enough reading time. Skip decoration if no emphasis is needed.",
+  "pattern": [
+    { "asset": "fx.underline", "start": 0.24, "end": 0.64, "x": 0.5, "y": 0.61, "scale": 0.68 },
+    { "asset": "sticker.note", "start": 0.64, "end": 0.96, "x": 0.8, "y": 0.32, "scale": 0.52 }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "format": "edit-style/1",
+  "name": "松弛旅行 · Slow Travel",
+  "ratio": "9:16",
+  "fit": "cover",
+  "accent": "#fff3cb",
+  "ink": "#152223",
+  "font": "serif",
+  "size": 0.038,
+  "baseline": 0.81,
+  "subtitle": "outline",
+  "title": null,
+  "transition": null,
+  "sticker": null,
+  "emphasis": null,
+  "rhythm": [1.875, 2.25, 2.75, 3.708, 2.25, 4.583],
+  "notes": "按行进方向从路上切到目的地。在有辨识度的现场声前提前 0.3 秒引入原声，约 0.4 秒内把配乐降到原来的四分之一，留 3 至 4 秒再恢复。没有可用环境声就保留配乐。避免长句，结尾多停一拍。\nFollow the direction of travel. Lead with location sound by 0.3s, ease music to 25% over 0.4s and let the ambience play for 3–4s. Skip the dip if the recording is unusable. Hold the final shot.",
+  "pattern": []
+}
