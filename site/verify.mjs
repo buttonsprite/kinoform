@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { newFilm, filmSpec, styleSpec } from '../src/film.ts'
 
@@ -25,7 +25,10 @@ verifyFile(agent.file, agent.sha256)
 for (const e of items) {
   verifyFile(e.resource, e.sha256)
   assert.ok(load(e.page).includes(e.name[0]))
-  for (const [id] of e.versions) path('media/' + id + '.mp4')
+  assert.deepEqual(e.versions, [])
+  assert.equal(e.studio, 'studio/')
+  assert.ok(!e.preview && !e.poster && !e.video)
+  assert.doesNotMatch(load(e.page), /<video\b|data-clip=|[?&](demo|look)=/)
   if (e.kind === 'style') {
     const style = styleSpec.parse(JSON.parse(load(e.resource)))
     for (const file of ['a.mp4', 'another.mp4']) {
@@ -48,7 +51,27 @@ for (const e of items) {
     assert.equal(JSON.parse(load(e.spec)).version, e.version)
   }
 }
+// Check the built artifact, including old bookmarks and public asset URLs.
+const allowedVideo = new Set([
+  'media/trailer.mp4', 'media/edits.mp4', 'media/matchcut.mp4', 'media/matchcut-small.mp4',
+  'media/matchcut-portrait.mp4',
+])
+for (const file of readdirSync(root, { recursive: true })) {
+  if (/\.(mp4|mov|webm)$/i.test(file)) assert.ok(allowedVideo.has(file), file)
+}
+assert.ok(statSync(path('media/trailer.mp4')).size > 0)
+const films = load('showcase/')
+assert.equal(films.match(/<article\b/g)?.length, 1)
+assert.equal(films.match(/<video\b/g)?.length, 1)
+assert.match(films, /浪与雪/)
+assert.match(films, /data-clip="trailer"/)
+assert.doesNotMatch(load('effects/'), /<video\b|data-clip=|media\//)
+assert.match(load('studio/'), /FilmStudio.mount\(/)
+assert.doesNotMatch(load('studio/'), /id="(sample-list|sample-docs|pudding-art)"|src="..\/studio.js"/)
+for (const route of ['samples.html', 'night.html']) assert.match(load(route), /url=\.\/showcase\//)
 const homepage = load('')
+assert.doesNotMatch(homepage, /class="featured"|[?&](demo|look)=/)
+assert.deepEqual([...homepage.matchAll(/data-clip="([^"]+)"/g)].map(m => m[1]), ['trailer'])
 assert.equal(homepage.match(/src="media\/reel-\d.jpg"/g)?.length, 6)
 assert.equal(homepage.match(/<small>0[123]<\/small>/g)?.length, 3)
 for (const clip of ['matchcut.mp4', 'matchcut-small.mp4', 'edits.mp4']) {

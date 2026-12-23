@@ -76,7 +76,6 @@ if (filters.length) {
     const key = filters.some((b) => b.dataset.kind === target) ? target : 'style'
     for (const b of filters) b.setAttribute('aria-pressed', String(b.dataset.kind === key))
     for (const tile of all('article.tile')) tile.hidden = tile.dataset.kind !== key
-    $('#attribution').hidden = key !== 'text'
   }
   for (const b of filters)
     b.onclick = () => {
@@ -85,28 +84,6 @@ if (filters.length) {
     }
   addEventListener('popstate', render)
   render()
-}
-for (const tile of all('.tile')) {
-  const thumb = tile.querySelector('video')
-  const link = tile.querySelector('a')
-  function reset() {
-    thumb.pause()
-    tile.classList.remove('previewing')
-  }
-  function preview() {
-    if (!thumb.src) thumb.src = url('media/' + thumb.dataset.clip + '.mp4')
-    thumb.play().catch(() => reset())
-  }
-  thumb.onplaying = () => tile.classList.add('previewing')
-  const hover = () => matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches
-  tile.onmouseenter = () => hover() && preview()
-  tile.onmouseleave = reset
-  link.onfocus = () => hover() && preview()
-  link.onblur = reset
-  tile.querySelector('button').onclick = () => (thumb.paused ? preview() : reset())
-  new IntersectionObserver(([v]) => {
-    if (!v.isIntersecting) reset()
-  }).observe(tile)
 }
 const cues = {
   trailer: [
@@ -122,57 +99,7 @@ const cues = {
     [29, 33, 'Replace just shot three with a snowy peak.'],
     [33, 36, 'AI edits. You keep the timeline.'],
   ],
-  lesson1: [
-    [0, 2, 'Bring your new teammate over to the computer.'],
-    [2, 4.8, 'Hand over project files and past work.'],
-    [4.8, 6.8, 'It can check the files and make tables.'],
-  ],
-  lesson2: [
-    [0, 3.8, 'Make a dedicated folder for your AI on your computer.'],
-    [3.8, 6.1, 'The most useful part is one page.'],
-    [6.1, 7.88, 'I call it “Read me first”.'],
-  ],
-  travel: [[1.3, 5, 'Just listen to the sea.']],
-  tokyo: [[1.3, 4.3, 'A bowl of hot ramen.']],
-  coffee: [[1.3, 4.3, 'A latte.']],
-  comedy: [
-    [0, 1.4, 'I didn’t eat it!'],
-    [1.4, 2.9, 'The last pudding…'],
-    [2.9, 4.35, 'So who did?'],
-    [4.35, 6.5, 'Your mouth tells another story.'],
-  ],
-  case: [
-    [0, 2.2, 'A paw print.'],
-    [2.2, 4.2, 'The missing pudding.'],
-    [4.2, 6.5, 'Cream on the whiskers.'],
-    [6.5, 8.5, 'The evidence disappears.'],
-  ],
-  chapter: [
-    [0, 2.7, 'I. The pudding'],
-    [2.7, 5.2, 'II. A guest'],
-    [5.2, 7.9, 'III. The empty plate'],
-    [7.9, 10.5, 'IV. A satisfied customer'],
-  ],
-  rush: [
-    [0, 1.2, 'Target: pudding'],
-    [1.2, 2.5, 'Gone!'],
-    [2.5, 3.7, 'Suspect located.'],
-    [3.7, 5, 'Caught!'],
-  ],
-  'second-thought': [
-    [0, 1.8, 'On a diet.'],
-    [2.25, 4, 'Starting tomorrow.'],
-  ],
-  'second-b': [
-    [0, 1.8, 'On a diet.'],
-    [2.75, 4, 'Starting tomorrow.'],
-  ],
-  'audience-first': [[0, 4, 'One rope. Two sports.']],
-  'audience-b': [[0, 4, 'A hundred-meter sprint, standing still.']],
-  'split-proof': [[1, 4, 'Change only one shot.']],
-  'contact-print': [[0, 3, 'Listen to that sound again.']],
 }
-cues['travel-b'] = cues.travel
 function source(v, id) {
   v.dataset.clip = id
   v.src = url('media/' + id + '.mp4')
@@ -201,18 +128,6 @@ document.addEventListener(
 for (const player of all('.player')) {
   const video = player.querySelector('video')
   source(video, video.dataset.clip)
-  const tabs = player.querySelectorAll('.tabs button')
-  if (tabs.length === 1) tabs[0].parentElement.hidden = true
-  for (const control of tabs)
-    control.onclick = () => {
-      if (video.dataset.clip !== control.dataset.variant) {
-        source(video, control.dataset.variant)
-        for (const b of tabs) b.setAttribute('aria-pressed', String(b === control))
-        video.removeAttribute('poster')
-      }
-      video.currentTime = 0
-      play(video)
-    }
   const seek = player.parentElement.querySelector('.seek')
   if (seek)
     seek.onclick = () => {
@@ -228,7 +143,6 @@ if ($('.hero')) {
   const stage = $('.stage')
   const hero = $('.hero')
   const takes = $('.takes')
-  const featured = $('.featured')
   const reveal = new IntersectionObserver(
     (entries) => {
       for (const item of entries)
@@ -241,7 +155,6 @@ if ($('.hero')) {
   )
   if (!motion.matches) document.body.classList.add('kinetic')
   reveal.observe(takes)
-  reveal.observe(featured)
   let active
   function timeline(container, buttons, seconds) {
     const video = container.querySelector('video')

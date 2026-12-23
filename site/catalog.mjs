@@ -1,32 +1,18 @@
-// Only explicitly curated examples are published. Package metadata comes from the installer at build time.
-const styles = ['comedy', 'case', 'chapter', 'rush']
+// Describe reusable tools independently of the films on display.
 const names = {
   comedy: ['综艺反应', 'Comedy Reactions'],
   case: ['悬疑推理', 'Mystery'],
   chapter: ['对称喜剧', 'Deadpan Comedy'],
   rush: ['漫画快切', 'Comic Cuts'],
 }
-const pudding = styles.map((id) => [id, ...names[id]])
 const items = []
-function effect(id, kind, name, versions, ask, edit, when, inputs, skip, requires = '') {
-  const video = versions[0][0]
-  const studio = styles.includes(id)
-    ? 'studio/?demo=' + id + '&sample=pudding'
-    : kind === 'style'
-      ? 'studio/?look=' + id
-      : 'studio/'
-  items.push({ id, kind, name, versions, video, ask, edit, when, inputs, skip, requires, studio })
+function effect(id, kind, name, ask, edit, when, inputs, skip, requires = '') {
+  items.push({ id, kind, name, ask, edit, when, inputs, skip, requires, studio: 'studio/', versions: [] })
 }
 effect(
   'slow-travel',
   'style',
   ['松弛旅行', 'Slow Travel'],
-  [
-    ['travel', '听见海浪', 'Waves up'],
-    ['travel-b', '原配乐音量', 'Full music'],
-    ['tokyo', '拉面版', 'Ramen'],
-    ['coffee', '换成拿铁', 'Latte'],
-  ],
   [
     '海边这几秒，把音乐放轻，让我听见浪声。',
     'Let me hear the waves. Turn the music down as we reach the sea.',
@@ -49,10 +35,6 @@ effect(
   'clear-tutorial',
   'style',
   ['清爽讲解', 'Clear Tutorials'],
-  [
-    ['lesson1', '第一期', 'Episode 1'],
-    ['lesson2', '第二期', 'Episode 2'],
-  ],
   ['先让我看清操作结果，再出旁边那句吐槽。', 'Show the result first. Give me a beat before the aside.'],
   [
     '标注移到按钮下面，等半秒再出现，口播别动。',
@@ -63,17 +45,16 @@ effect(
     'Walkthroughs and recurring lessons. Highlight one change at a time.',
   ],
   [
-    '录屏或图解、口播和字幕。风格文件提供下划线与批注时序，示例中的人物和插画独立制作。',
-    'A screen recording or diagram, narration and captions. The style includes timed marks and notes. Illustrated characters belong to the examples.',
+    '录屏或图解、口播和字幕。风格文件提供下划线与批注时序。',
+    'A screen recording or diagram, narration and captions. The style includes timed marks and notes.',
   ],
   ['画面已经说清楚的地方，让标注退场。', 'Remove the callout when the action speaks for itself.'],
 )
-function cat(id, ask, edit, when, skip) {
+function storyStyle(id, ask, edit, when, skip) {
   effect(
     id,
     'style',
     names[id],
-    pudding.toSorted(([a], [b]) => Number(b === id) - Number(a === id)),
     ask,
     edit,
     when,
@@ -84,15 +65,15 @@ function cat(id, ask, edit, when, skip) {
     skip,
   )
 }
-cat(
+storyStyle(
   'comedy',
   [
-    '先给猫一个心虚的特写，等半拍再弹字。',
-    'Start on the guilty look. Let the caption land half a beat later.',
+    '先给一个心虚的表情特写，等半拍再弹字。',
+    'Start on a guilty look. Let the caption land half a beat later.',
   ],
   [
-    '最后一句等它舔完嘴再出，其他镜头不变。',
-    'Hold the punchline until the cat licks its lips. Keep the other shots.',
+    '最后一句等动作结束再出，其他镜头不变。',
+    'Wait for the gesture to finish before the punchline. Keep the other shots.',
   ],
   [
     '宠物和朋友之间的反差笑点。表情先出，文字接话。',
@@ -100,19 +81,19 @@ cat(
   ],
   ['没有反应镜头就跳过回放。', 'Skip the replay without a reaction.'],
 )
-cat(
+storyStyle(
   'case',
-  ['先给空盘子，最后才让人看到它舔嘴。', 'Start on the empty plate. Hide the lick until the end.'],
+  ['先给一处异常的细节，最后再揭晓原因。', 'Open on an odd detail. Save the explanation for the end.'],
   [
-    '爪印再停半秒，别提前揭晓。',
-    'Hold on the paw print another half second. Keep the reveal for last.',
+    '线索再停半秒，别提前揭晓。',
+    'Hold on the clue another half second. Keep the reveal for last.',
   ],
   ['从细节倒推经过。先露出线索，再给答案。', 'Work back from a clue and reveal the answer last.'],
   ['看不清的细节不要圈成证据。', 'Only mark clues viewers can actually see.'],
 )
-cat(
+storyStyle(
   'chapter',
-  ['让猫坐在正中间，像翻章节一样换景。', 'Keep the cat dead center and turn each scene like a page.'],
+  ['让主角坐在正中间，像翻章节一样换景。', 'Keep the subject dead center and turn each scene like a page.'],
   ['第二次换景用横移，标题保持原位。', 'Slide into the second scene change. Keep the title in place.'],
   [
     '正面构图的冷幽默。让每次换景像翻开下一章。',
@@ -120,7 +101,7 @@ cat(
   ],
   ['不要为追求对称裁掉关键动作。', 'Keep the action visible even if it breaks symmetry.'],
 )
-cat(
+storyStyle(
   'rush',
   ['前面快一点，最后定在露馅的那一帧。', 'Cut fast, then freeze on the giveaway.'],
   [
@@ -138,10 +119,6 @@ effect(
   'text',
   ['改口', 'Second Thoughts'],
   [
-    ['second-thought', '气泡揭晓', 'Bubble'],
-    ['second-b', '盖章揭晓', 'Stamp'],
-  ],
-  [
     '先打出「一直在减肥」，划掉，再改成「明天开始」。',
     'Write “On a diet”, strike it out and reveal “Starting tomorrow”.',
   ],
@@ -158,12 +135,8 @@ effect(
   'text',
   ['幕前综艺', 'Live Reactions'],
   [
-    ['audience-first', '动作重音', 'Highlight'],
-    ['audience-b', '双行叠印', 'Two lines'],
-  ],
-  [
-    '让观众先看到队尾的动作，再用花字点出来。',
-    'Let viewers spot the action at the back before calling it out.',
+    '让观众先看清人物的动作，再用花字点出来。',
+    'Let viewers see the action before calling it out.',
   ],
   ['字往旁边挪，别挡住脸。', 'Shift the words away from faces.'],
   [
@@ -177,10 +150,6 @@ effect(
   'relay-and-distance',
   'cut',
   ['接力与逼近', 'Call & Response'],
-  [
-    ['relay-and-distance', '快接', 'Quick reply'],
-    ['relay-b', '停半拍', 'Delayed reply'],
-  ],
   ['盘子一空，马上切到猫的表情。', 'As soon as the plate is empty, cut to the cat.'],
   ['再等半拍，让人看见盘子上的爪印。', 'Wait another beat so we can see the paw print.'],
   [
@@ -194,10 +163,6 @@ effect(
   'contact-print',
   'cut',
   ['显影', 'Contact Print'],
-  [
-    ['contact-print', '风铃里的海', 'Through glass'],
-    ['contact-b', '胶片回看', 'Rewind'],
-  ],
   [
     '倒回刚才那格风铃，让海面从玻璃里浮出来。',
     'Rewind to the chime and bring the ocean up inside the glass.',
@@ -214,11 +179,7 @@ effect(
 effect(
   'passing-day',
   'shot',
-  ['车窗里的一天', 'A Day in the Windows'],
-  [
-    ['passing-day', '沿海', 'Coast'],
-    ['pass-b', '夜行', 'Night'],
-  ],
+  ['窗框合成', 'Window Compositing'],
   ['把这一天的片段依次放进驶过的车窗。', 'Play the day back in the windows of a passing train.'],
   ['车尾离开时，让海面入夜。', 'Let night fall over the sea as the last carriage leaves.'],
   ['用窗框串起一天的记忆。', 'Frame a day of memories in passing windows.'],
@@ -233,10 +194,6 @@ effect(
   'snow-globe',
   'shot',
   ['列车换季与玻璃球', 'The Snow Globe'],
-  [
-    ['snow-globe', '换季', 'Seasons'],
-    ['snow-b', '拉远', 'Pull back'],
-  ],
   ['列车开过去，把夏天换成雪景。', 'As the train passes, turn summer into winter.'],
   ['让镜头再慢一点拉远，露出玻璃球。', 'Pull back more slowly to reveal the globe.'],
   ['同一地点的季节转换和尺度反转。', 'Seasonal reveals and shifts in scale.'],
@@ -248,10 +205,6 @@ effect(
   'paper-midnight',
   'shot',
   ['纸上午夜', 'Paper Midnight'],
-  [
-    ['paper-midnight', '切开时间', 'Cut time'],
-    ['paper-b', '画面接力', 'Match shapes'],
-  ],
   ['把电梯门缝变成一道切口，划开午夜。', 'Let the elevator doors slice through midnight.'],
   ['让下一镜的圆形接住上一镜的动作。', 'Match the circle in the next shot to the previous action.'],
   ['剪纸片头，用形状讲一次反转。', 'Paper-cut titles built around a visual twist.'],
@@ -266,10 +219,6 @@ effect(
   'split-proof',
   'shot',
   ['并排放映', 'Side by Side'],
-  [
-    ['split-proof', '三版对照', 'Three cuts'],
-    ['split-b', '从原片开始', 'Source reel'],
-  ],
   ['把原片、改稿和下一条排在一起，同步放。', 'Play the original, revision and next edit side by side.'],
   ['只标出改过的那一镜。', 'Mark only the shot that changed.'],
   ['对照局部改动或比较不同素材的节奏。', 'Compare revisions or the rhythm of different footage.'],

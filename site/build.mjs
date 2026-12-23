@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { styleSpec } from '../src/film.ts'
 import items from './catalog.mjs'
 import { page } from './pages.mjs'
+import { filmPage } from '../src/deliver.ts'
 
 const root = resolve('dist')
 const file = (p) => join(root, p)
@@ -35,17 +36,36 @@ assert(
 )
 folder('studio')
 folder('registry')
-for (const dir of ['brand', 'styles', 'media', 'downloads'])
+for (const dir of ['brand', 'styles', 'downloads'])
   cpSync('site/' + dir, file(dir), { recursive: true })
-for (const name of ['site.css', 'app.js', 'studio.js']) copyFileSync('site/' + name, file(name))
-if (existsSync(file('rail'))) cpSync(file('rail'), file('studio/rail'), { recursive: true })
-const studio = read(file('index.html'))
-assert(studio.includes('const workspace=FilmStudio.mount('), 'Workbench entry changed')
-write(
-  'studio/index.html',
-  studio.replace(/<\/body>\s*<\/html>\s*$/, '<script src="../studio.js"></script></body></html>'),
-)
-write('samples.html', read(file('samples.html')).replaceAll('./?demo=', './studio/?demo='))
+for (const name of ['site.css', 'app.js']) copyFileSync('site/' + name, file(name))
+
+// Publish only the trailer, hero and comparison assets for Waves & Snow.
+// A new file in the local media library must never put a sample back online.
+folder('media')
+const waveAssets = [
+  'trailer.mp4', 'trailer.jpg', 'matchcut.mp4', 'matchcut-small.mp4', 'matchcut.jpg',
+  'edits.mp4', 'take-ballet.jpg',
+  ...Array.from({ length: 6 }, (_, i) => 'reel-' + (i + 1) + '.jpg'),
+]
+// The portrait reel and the comparison timeline use additional stills on some builds.
+const optionalWaveAssets = [
+  'matchcut-portrait.mp4', 'ballet-wave.svg', 'sport-wave.svg', 'replacement-3.jpg',
+  ...['ballet', 'travel'].flatMap((track) => [1, 2, 3].map((i) => track + '-' + i + '.jpg')),
+]
+for (const name of optionalWaveAssets) {
+  if (existsSync('site/media/' + name)) waveAssets.push(name)
+}
+for (const name of waveAssets) copyFileSync('site/media/' + name, file('media/' + name))
+
+// Keep the standalone editor unchanged. Pages starts with the user's own footage.
+rmSync(file('rail'), { recursive: true, force: true })
+write('studio/index.html', await filmPage())
+const redirect = (target) =>
+  '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' +
+  target + '"><title>KinoForm</title><a href="' + target + '">KinoForm</a>'
+for (const old of ['samples.html', 'night.html']) write(old, redirect('./showcase/'))
+write('effects.html', redirect('./effects/'))
 write(
   '_headers',
   read(file('_headers')).replace('/*', '/studio/*') +
@@ -63,11 +83,7 @@ try {
   const base = join(temp, 'package/library/techniques')
   const approved = JSON.parse(read(join(base, 'installed.json')))
   for (const entry of items) {
-    const { id, kind, versions, video } = entry
-    for (const [clip] of versions) assert(existsSync(file('media/' + clip + '.mp4')), clip)
-    assert(existsSync(file('media/' + video + '.jpg')), video)
-    entry.preview = 'media/' + video + '.mp4'
-    entry.poster = 'media/' + video + '.jpg'
+    const { id, kind } = entry
     entry.page = 'effects/' + id + '/'
     if (kind === 'style') {
       entry.resource = 'styles/' + id + '.style.json'

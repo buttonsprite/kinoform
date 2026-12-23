@@ -1420,3 +1420,19 @@ button:not(.playing) .i-pause,
     transition: none;
   }
 }
+
+/* Effects stay available as tools without publishing example footage. */
+.library .tile {
+  border-top: var(--rule);
+  padding: 10px 0 18px;
+}
+.library .tile:hover h3, .library .tile:focus-within h3 {
+  color: var(--lime);
+}
+.library .grid {
+  row-gap: 14px;
+}
+.effect-intro {
+  max-width: 920px;
+  margin: 22px 0 42px;
+}
