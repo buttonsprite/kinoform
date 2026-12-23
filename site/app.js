@@ -220,70 +220,190 @@ for (const player of all('.player')) {
       play(video)
     }
 }
-if ($('.demo')) {
-  const frames = $('.frames'),
-    video = frames.querySelector('video'),
-    bar = $('.scale input'),
-    playBtn = $('#play')
-  const clips = ['draft', 'chime', 'night']
-  const quotes = all('.quote q')
-  let active = -1
-  const display = (seconds) => {
-    const value = Math.min(seconds, 30)
-    bar.value = value
-    $('.scale').style.setProperty('--progress', (value / 30) * 100 + '%')
-    $('output').textContent = '00:' + String(Math.floor(value)).padStart(2, '0') + ' / 00:30'
-  }
-  const seek = (value, running) => {
-    const n = Math.min(2, Math.floor(value / 10))
-    if (active !== n) {
-      active = n
-      video.src = url('media/' + clips[n] + '.mp4')
-      frames.classList.toggle('wide', n === 2)
-      quotes.forEach((q, j) => (q.hidden = j !== n))
-    }
-    video.currentTime = Math.min(value % 10, 9.95)
-    display(value)
-    if (running) play(video)
-  }
-  video.onloadeddata = () => frames.classList.add('ready')
-  video.ontimeupdate = () => {
-    if (!video.seeking) display(active * 10 + video.currentTime)
-  }
-  video.onended = () => {
-    if (active === 2) {
-      display(30)
-      return
-    }
-    seek((active + 1) * 10, true)
-  }
-  video.onplay = () => playBtn.classList.add('playing')
-  video.onpause = () => playBtn.classList.remove('playing')
-  frames.onclick = playBtn.onclick = () => {
-    if (active === -1 || video.ended) seek(0, true)
-    else if (video.paused) play(video)
-    else video.pause()
-  }
-  $('#prev').onclick = () => seek((active < 0 ? 0 : (active + 2) % 3) * 10, true)
-  $('#next').onclick = () => seek((active < 0 ? 2 : (active + 1) % 3) * 10, true)
-  $('#sound').onclick = () => {
-    $('#sound').classList.toggle('audible', video.muted)
-    video.muted = !video.muted
-  }
-  bar.oninput = () => seek(Math.min(+bar.value, 29.95), !video.paused)
+if ($('.hero')) {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const modal = $('#trailer'),
     film = modal.querySelector('video')
+  const strip = $('.strip')
+  const stage = $('.stage')
+  const hero = $('.hero')
+  const takes = $('.takes')
+  const featured = $('.featured')
+  const reveal = new IntersectionObserver(
+    (entries) => {
+      for (const item of entries)
+        if (item.isIntersecting) {
+          item.target.classList.add('arrived')
+          reveal.unobserve(item.target)
+        }
+    },
+    { threshold: 0.015 },
+  )
+  if (!motion.matches) document.body.classList.add('kinetic')
+  reveal.observe(takes)
+  reveal.observe(featured)
+  let active
+  function timeline(container, buttons, seconds) {
+    const video = container.querySelector('video')
+    const toggle = container.querySelector('.toggle')
+    const sound = container.querySelector('.volume')
+    const isReel = container === hero
+    const state = { video, allowed: !motion.matches && !navigator.connection?.saveData }
+    let frame = 0,
+      last = -1
+    function show(time) {
+      const progress = Math.min(1, Math.max(0, time / seconds))
+      const scaled = progress * buttons.length
+      const n = Math.min(buttons.length - 1, Math.floor(scaled))
+      if (n !== last) {
+        if (isReel) strip.style.setProperty('--index', n)
+        buttons.forEach((b, j) => b.setAttribute('aria-current', String(n === j)))
+        last = n
+      }
+      if (isReel) {
+        strip.style.setProperty('--time', progress * 100 + '%')
+        const stamp = $('.stamp time')
+        const value = '00:' + String(Math.floor(time)).padStart(2, '0')
+        if (stamp.textContent !== value) stamp.textContent = value
+      } else {
+        container.style.setProperty('--advance', String(scaled - n))
+      }
+    }
+    function clock() {
+      show(video.currentTime)
+      if (!video.paused) frame = requestAnimationFrame(clock)
+    }
+    video.onplaying = () => {
+      toggle.classList.add('playing')
+      cancelAnimationFrame(frame)
+      clock()
+    }
+    video.onpause = () => {
+      toggle.classList.remove('playing')
+      cancelAnimationFrame(frame)
+    }
+    video.onseeked = () => show(video.currentTime)
+    const start = () => {
+      active = state
+      video.play().catch((e) => {
+        if (e.name !== 'AbortError') {
+          state.allowed = false
+          if (e.name !== 'NotAllowedError') note(txt('请点播放重试', 'Press play to try again'))
+        }
+      })
+    }
+    state.start = start
+    function jump(time) {
+      video.currentTime = Math.min(time, seconds - 0.045)
+      show(time)
+    }
+    toggle.onclick = () => {
+      state.allowed = video.paused
+      if (state.allowed) start()
+      else video.pause()
+    }
+    sound.onclick = () => {
+      video.muted = !video.muted
+      sound.setAttribute('aria-pressed', String(!video.muted))
+      if (video.paused && !video.muted) {
+        state.allowed = true
+        start()
+      }
+    }
+    for (const [index, button] of buttons.entries()) {
+      button.onclick = (e) => {
+        if (e.detail && dragged) return
+        state.allowed = true
+        jump((seconds * index) / buttons.length)
+        start()
+      }
+    }
+    let dragged = false
+    if (isReel) {
+      let origin = null
+      strip.onpointerdown = (e) => {
+        if (!e.isPrimary || e.button !== 0) return
+        origin = e.clientX
+        dragged = false
+      }
+      strip.onpointermove = (e) => {
+        if (origin === null || !e.isPrimary || !e.buttons) return
+        if (!dragged && Math.abs(e.clientX - origin) < 6) return
+        if (!dragged) {
+          strip.setPointerCapture(e.pointerId)
+          video.pause()
+          dragged = true
+        }
+        const rect = strip.getBoundingClientRect()
+        jump(Math.max(0, (e.clientX - rect.left) / rect.width) * seconds)
+      }
+      const finish = () => {
+        if (origin !== null && dragged && state.allowed) start()
+        origin = null
+      }
+      strip.onpointercancel = strip.onpointerup = finish
+      strip.onlostpointercapture = (e) => {
+        if (!e.buttons) finish()
+      }
+      strip.onpointerleave = () => {
+        if (!dragged) origin = null
+      }
+    }
+    return state
+  }
+  const main = timeline(hero, all('.strip button'), 12)
+  const sequence = timeline(takes, all('.directions button'), 13.5)
+  let raf
+  function scroll() {
+    raf = 0
+    const rect = hero.getBoundingClientRect()
+    const next = takes.getBoundingClientRect()
+    const height = innerHeight
+    const travel = Math.min(1, Math.max(0, -rect.top / rect.height))
+    if (rect.bottom > 0 && !motion.matches) {
+      stage.style.transform =
+        'translate3d(0,' + travel * 11 + '%,0) scale(' + (1 + travel * 0.056) + ')'
+      stage.style.opacity = 1 - travel * 0.52
+    }
+    const inView = travel > 0.12 && next.bottom > height * 0.16 && next.top < height * 0.65
+    const visible = inView ? sequence : rect.bottom > 0 ? main : null
+    if (active !== visible) {
+      active?.video.pause()
+      active = visible
+      if (active?.allowed && !modal.open && !document.hidden) active.start()
+    }
+  }
+  const schedule = () => {
+    if (!raf) raf = requestAnimationFrame(scroll)
+  }
+  addEventListener('scroll', schedule, { passive: true })
+  addEventListener('resize', schedule)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) active?.video.pause()
+    else if (active?.allowed && !modal.open) active.start()
+  })
+  motion.onchange = () => {
+    main.allowed = sequence.allowed = !motion.matches
+    document.body.classList.toggle('kinetic', !motion.matches)
+    if (motion.matches) {
+      active?.video.pause()
+      stage.removeAttribute('style')
+    } else if (active && !modal.open) active.start()
+  }
   $('#watch').onclick = () => {
+    active?.video.pause()
     modal.showModal()
     if (!film.src) source(film, 'trailer')
     play(film)
   }
   modal.onclose = () => {
     film.pause()
+    if (active?.allowed && !document.hidden) active.start()
   }
   $('#close').onclick = () => modal.close()
   modal.onclick = (e) => {
     if (e.target === modal) modal.close()
   }
+  scroll()
 }
 locale()

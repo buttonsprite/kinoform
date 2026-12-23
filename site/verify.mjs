@@ -48,11 +48,18 @@ for (const e of items) {
     assert.equal(JSON.parse(load(e.spec)).version, e.version)
   }
 }
+const homepage = load('')
+assert.equal(homepage.match(/src="media\/reel-\d.jpg"/g)?.length, 6)
+assert.equal(homepage.match(/<small>0[123]<\/small>/g)?.length, 3)
+for (const clip of ['matchcut.mp4', 'matchcut-small.mp4', 'edits.mp4']) {
+  assert.ok(homepage.includes('media/' + clip))
+  assert.ok(statSync(path('media/' + clip)).size > 0)
+}
 for (const link of ['', 'effects/', 'start/', 'showcase/', ...items.map((e) => e.page)]) {
   const html = load(link)
   const base = new URL(html.match(/<base href="([^"]+)"/)[1], 'https://example.org/kinoform/' + link)
   assert.equal(base.pathname, '/kinoform/')
-  for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+  for (const [, target] of html.matchAll(/(?:href|src|poster)="([^"]+)"/g)) {
     if (target.startsWith('https:') || target.startsWith('../')) continue
     const ref = new URL(target, base)
     assert.ok(ref.pathname.startsWith('/kinoform/'))

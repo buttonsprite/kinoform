@@ -18,4 +18,4 @@ When updating the Agent archive, use the reviewed project installer from `npm ru
 KinoForm demonstration edits and original artwork. The site license does not relicense third-party footage.
 
 - The two audience examples and cover adapt [Tug of War, JyotiPN](https://commons.wikimedia.org/wiki/File:Tug_of_War.webm). Excerpted, reordered, cropped, captioned and remixed. The adaptations retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-- The trailer and coast comparison use excerpts from [Vivaldi, Winter, RV 297, The Modena Chamber Orchestra](https://commons.wikimedia.org/wiki/File:The_Modena_Chamber_Orchestra_-_Vivaldi%27s_Winter,_RV_297_-_I._Allegro_non_molto.ogg). The trailer uses [Mixkit footage](https://mixkit.co/license/).
+- The homepage reel, trailer and coast comparison use excerpts from [Vivaldi, Winter, RV 297, The Modena Chamber Orchestra](https://commons.wikimedia.org/wiki/File:The_Modena_Chamber_Orchestra_-_Vivaldi%27s_Winter,_RV_297_-_I._Allegro_non_molto.ogg). The homepage reel, its stills, the three comparison edits and the trailer use [Mixkit footage](https://mixkit.co/license/).

@@ -6,8 +6,6 @@ const icons = {
     '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 9h18M3 15h18"/>',
   play: '<path d="M6 4 20 12 6 20Z"/>',
   pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
-  prev: '<path d="M5 5v14M19 5 8 12l11 7Z" fill="currentColor"/>',
-  next: '<path d="M19 5v14M5 5l11 7-11 7Z" fill="currentColor"/>',
   mute: '<path d="M3 9h4l5-5v16l-5-5H3Zm13 0 6 6m0-6-6 6"/>',
   sound: '<path d="M3 9h4l5-5v16l-5-5H3Zm13-1q4 4 0 8m3-11q7 7 0 14"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/>',
@@ -34,7 +32,7 @@ const types = {
   shot: ['镜头', 'Shots'],
 }
 const titles = {
-  '': ['和 AI 聊几句，剪出你想要的片子。', 'Edit your video by chatting with AI.'],
+  '': ['和 AI 聊几句，剪出你的片子。', 'Edit your video by chatting with AI.'],
   'effects/': ['效果库', 'Effects'],
   'showcase/': ['作品', 'Films'],
   'start/': ['快速开始', 'Quick start'],
@@ -50,30 +48,53 @@ function tile(e, home = false) {
     <button class="touch-preview" ${a('预览' + e.name[0], 'Preview ' + e.name[1])}>${i('play') + i('pause')}</button></article>`
 }
 function home(items) {
+  const shots = [
+    ['展臂', 'Ballet'],
+    ['入水', 'Swimmer'],
+    ['追浪', 'Surf'],
+    ['雪脊', 'Snow'],
+    ['足尖', 'Pointe'],
+    ['起跑', 'Sprint'],
+  ]
+  const changes = [
+    ['脚尖离地，就切到舞者展臂。', 'Cut to the outstretched arms as her feet lift.'],
+    ['用这个节奏，剪一版运动片。', 'Keep that rhythm for the sports footage.'],
+    ['只把第三镜的海浪换成雪山。', 'Swap the waves for snow in shot three. Nothing else.'],
+  ]
+  const sound = `<button class="volume" ${a('开关声音', 'Toggle sound')} aria-pressed="false">${i('mute') + i('sound')}</button>`
   return `<section class="hero">
-  <div class="intro"><h1>${t('和 AI 聊几句，<br>剪出你想要的片子<em>。</em>', 'Edit your video<br>by chatting <br>with AI<em>.</em>')}</h1>
-  <p>${t('把素材和喜欢的参考片交给 Codex。<br>剪完接着改，喜欢的剪法留给下一条。', 'Give Codex your footage and a reference you like. Refine the cut and reuse the style on your next video.')}</p>
-  <div class="actions"><a class="primary" href="start/">${t('用 Codex 开始剪', 'Start with Codex')}${i('arrow')}</a>
-  <button id="watch">${i('play')}${t('看发布片', 'Watch film')}</button></div></div>
-  <div class="demo">
-    <button class="frames" ${a('播放或暂停剪辑对比', 'Play or pause edit comparison')}>
-      <img src="media/sun.jpg" alt=""><span class="selected"><img src="media/bell.jpg" alt=""><video muted playsinline preload="none"></video></span><img src="media/tram.jpg" alt="">
-    </button>
-    <div class="scale"><input type="range" min="0" max="30" value="13" step=".05" ${a('调整播放位置', 'Seek through the three edits')}></div>
+    <div class="stage" aria-hidden="true">
+      <video muted playsinline loop disablepictureinpicture preload="none" poster="media/matchcut.jpg">
+        <source media="(max-width: 700px)" src="media/matchcut-small.mp4" type="video/mp4">
+        <source src="media/matchcut.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="intro">
+      <h1>${t('和 <em>AI</em> 聊几句，<br>剪出你的片子。', 'Edit your video<br>by chatting with <em>AI</em>.')}</h1>
+      <div class="actions">
+        <a class="primary" href="start/">${t('用 Codex 开始剪', 'Start with Codex')}${i('up')}</a>
+        <button id="watch"><span class="circle">${i('play')}</span>${t('观看发布片', 'Watch film')} <time>00:40</time></button>
+      </div>
+    </div>
     <div class="transport">
-    <button id="prev" ${a('上一版', 'Previous cut')}>${i('prev')}</button><button id="play" ${a('播放或暂停', 'Play or pause')}>${i('play') + i('pause')}</button><button id="next" ${a('下一版', 'Next cut')}>${i('next')}</button>
-    <output>00:13 / 00:30</output><button id="sound" ${a('开关声音', 'Toggle sound')}>${i('mute') + i('sound')}</button></div>
-    <div class="quote">${[
-      ['从电车开场，到海边看日落。', 'Start on the train. End with sunset by the sea.'],
-      [
-        '第三镜，冰杯换成风铃。其他都别动。',
-        'Swap the ice for a wind chime in shot three. Keep the rest.',
-      ],
-      ['沿用这个节奏，再剪一条雨夜。', 'Keep the rhythm. Try it on a rainy night.'],
-    ]
-      .map((s, n) => `<q ${n !== 1 ? 'hidden' : ''}>${t(...s)}</q>`)
-      .join('')}</div>
-  </div></section>
+      <button class="toggle" id="play" ${a('播放或暂停剪辑短片', 'Play or pause reel')}>${i('play') + i('pause')}</button>
+      <div class="strip" role="group" ${a('跳到指定镜头', 'Jump to shot')}>
+        ${shots.map(([name, en], n) => `<button type="button" ${a('跳到' + name, 'Jump to ' + en)} aria-current="${!n}"><img alt="" src="media/reel-${n + 1}.jpg"></button>`).join('')}
+        <span class="playhead"></span>
+      </div>
+      <div class="stamp"><time>00:00</time> / 00:12</div>${sound}
+    </div>
+  </section>
+  <section class="takes" ${a('浪与雪的三次剪辑', 'Three edits of Waves & Snow')}>
+    <div class="take-film">
+      <video poster="media/take-ballet.jpg" src="media/edits.mp4" loop muted playsinline preload="none"></video>
+      <button class="toggle" ${a('播放或暂停三版对比', 'Play or pause comparison')}>${i('play') + i('pause')}</button>
+      ${sound}
+    </div>
+    <div class="directions">
+      ${changes.map(([zh, en], n) => `<button aria-current="${!n}"><small>0${n + 1}</small>${t(zh, en)}${i('play')}</button>`).join('')}
+    </div>
+  </section>
   <section class="featured"><div class="section-head"><h2>${t('精选风格', 'Featured styles')}</h2><a href="effects/">${t('查看全部效果', 'All effects')} ${i('arrow')}</a></div>
   <div class="grid">${items
     .slice(0, 3)
@@ -227,11 +248,11 @@ export function page(path, items, agent) {
   return `<!doctype html><html lang="zh-CN"><head>
  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <base href="${root}">${redirect}
- <title>KinoForm · ${title[0]}</title><meta name="description" content="${entry?.ask[0] || '和 AI 聊几句，剪出你想要的片子。把素材交给 Codex，保留可编辑工程和下次能用的风格。'}">
+ <title>KinoForm · ${title[0]}</title><meta name="description" content="${entry?.ask[0] || '和 AI 聊几句，剪出你的片子。把素材交给 Codex，保留可编辑工程和下次能用的风格。'}">
  <link rel="icon" href="brand/mark.svg">
  <script>try{if(localStorage.getItem('kinoform.lang')==='en')document.documentElement.lang='en'}catch{}</script>
- <link rel="stylesheet" href="site.css"><script defer src="app.js"></script></head>
- <body><div class="shell"><header>${logo}
+ ${path ? '' : '<link rel="preload" as="image" href="media/matchcut.jpg" fetchpriority="high">'}<link rel="stylesheet" href="site.css"><script defer src="app.js"></script></head>
+ <body${path ? '' : ' class="premiere"'}><div class="shell"><header>${logo}
  <nav>${Object.entries(titles)
    .slice(1)
    .map(
