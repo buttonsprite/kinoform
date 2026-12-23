@@ -102,8 +102,8 @@ function home() {
         ${tracks
           .map(
             ([ref, sport, zh, en], n) => `<button ${a(zh, en)} aria-current="${n === 0}">
-          <img alt="" src="media/${ref}.jpg" loading="lazy"><img alt="" src="media/${sport}.jpg" loading="lazy">
-          ${n === 2 ? '<img alt="" src="media/replacement-3.jpg" loading="lazy">' : ''}
+          <img alt="" src="media/${ref}.jpg" fetchpriority="low" decoding="async"><img alt="" src="media/${sport}.jpg" fetchpriority="low" decoding="async">
+          ${n === 2 ? '<img alt="" src="media/replacement-3.jpg" fetchpriority="low" decoding="async">' : ''}
         </button>`,
           )
           .join('')}
