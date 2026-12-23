@@ -248,9 +248,20 @@ if ($('.hero')) {
     const toggle = container.querySelector('.toggle')
     const sound = container.querySelector('.volume')
     const isReel = container === hero
+    // The full reel peaks at 6.2 Mbps. Pick a single rendition before playback,
+    // including on wide screens with a slow connection to the Pages origin.
+    const connection = navigator.connection
+    const navigation = performance.getEntriesByType('navigation')[0]
+    if (
+      isReel &&
+      (connection?.saveData || connection?.downlink < 6.5 || navigation?.responseStart > 1200)
+    ) {
+      video.src = url('media/matchcut-small.mp4')
+    }
     const state = { video, allowed: !motion.matches && !navigator.connection?.saveData }
     let frame = 0,
-      last = -1
+      last = -1,
+      scrubTime = null
     function show(time) {
       const progress = Math.min(1, Math.max(0, time / seconds))
       const scaled = progress * buttons.length
@@ -270,7 +281,7 @@ if ($('.hero')) {
       }
     }
     function clock() {
-      show(video.currentTime)
+      show(scrubTime ?? video.currentTime)
       if (!video.paused) frame = requestAnimationFrame(clock)
     }
     video.onplaying = () => {
@@ -282,7 +293,7 @@ if ($('.hero')) {
       toggle.classList.remove('playing')
       cancelAnimationFrame(frame)
     }
-    video.onseeked = () => show(video.currentTime)
+    video.onseeked = () => show(scrubTime ?? video.currentTime)
     const start = () => {
       active = state
       video.play().catch((e) => {
@@ -294,6 +305,10 @@ if ($('.hero')) {
     }
     state.start = start
     function jump(time) {
+      if (video.readyState === 0 && video.paused && video.preload === 'none') {
+        video.preload = 'auto'
+        video.load()
+      }
       video.currentTime = Math.min(time, seconds - 0.045)
       show(time)
     }
@@ -335,10 +350,27 @@ if ($('.hero')) {
           dragged = true
         }
         const rect = strip.getBoundingClientRect()
-        jump(Math.max(0, (e.clientX - rect.left) / rect.width) * seconds)
+        scrubTime = Math.min(
+          seconds - 0.045,
+          Math.max(0, (e.clientX - rect.left) / rect.width) * seconds,
+        )
+        show(scrubTime)
+        // A range request per pointer event can starve the player on a cold cache.
+        const ranges = video.buffered
+        for (let n = 0; n < ranges.length; n++) {
+          if (scrubTime >= ranges.start(n) && scrubTime < ranges.end(n)) {
+            video.currentTime = scrubTime
+            break
+          }
+        }
       }
       const finish = () => {
-        if (origin !== null && dragged && state.allowed) start()
+        if (scrubTime !== null) {
+          const target = scrubTime
+          scrubTime = null
+          if (Math.abs(video.currentTime - target) > 0.001) jump(target)
+          if (state.allowed) start()
+        }
         origin = null
       }
       strip.onpointercancel = strip.onpointerup = finish
