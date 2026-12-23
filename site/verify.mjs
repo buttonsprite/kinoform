@@ -51,10 +51,13 @@ for (const e of items) {
 const homepage = load('')
 assert.equal(homepage.match(/src="media\/reel-\d.jpg"/g)?.length, 6)
 assert.equal(homepage.match(/<small>0[123]<\/small>/g)?.length, 3)
-for (const clip of ['matchcut.mp4', 'matchcut-small.mp4', 'edits.mp4']) {
+for (const clip of ['matchcut.mp4', 'matchcut-portrait.mp4', 'edits.mp4']) {
   assert.ok(homepage.includes('media/' + clip))
   assert.ok(statSync(path('media/' + clip)).size > 0)
 }
+assert.ok(load('app.js').includes('media/matchcut-small.mp4'))
+assert.ok(statSync(path('media/matchcut-small.mp4')).size > 0)
+assert.equal(homepage.match(/class="tracks"/g)?.length, 1)
 for (const link of ['', 'effects/', 'start/', 'showcase/', ...items.map((e) => e.page)]) {
   const html = load(link)
   const base = new URL(html.match(/<base href="([^"]+)"/)[1], 'https://example.org/kinoform/' + link)

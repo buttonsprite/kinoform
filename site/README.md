@@ -13,6 +13,12 @@ Serve the resulting `dist/` as a static site. Without the site step, `npm run bu
 
 When updating the Agent archive, use the reviewed project installer from `npm run agent:package` in the Agent checkout. Zip its four files at the archive root. Update the version, filename and allowlist together. The site extracts the included techniques to keep examples, files and metadata in sync. No local project directories are copied into the site.
 
+## Homepage playback
+
+The full-size and portrait reels are 12 seconds at 24 fps. The portrait version crops the graded 1080p composite directly. Only an explicit browser data-saver preference selects the smaller 720p file. The promo and edit comparison are separate 1080p encodes.
+
+The comparison uses three 108-frame edits. The timeline follows their original cut points at frames 0, 27 and 64. The two sports edits share a soundtrack. The final clip uses a traveling matte to compare the wave and mountain. Keep the thumbnails, waveform envelopes, keyframes and shot offsets synchronized when replacing the footage.
+
 ## Media credits
 
 KinoForm demonstration edits and original artwork. The site license does not relicense third-party footage.

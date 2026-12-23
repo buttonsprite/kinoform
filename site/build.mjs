@@ -105,14 +105,19 @@ try {
 assert(new Set(items.map((x) => x.id)).size === items.length, 'Duplicate effect')
 write('registry/catalog.json', JSON.stringify({ format: 1, agent, items }, null, 2))
 // A cached homepage must never pair the old controls with a new player.
-const versioned = ['site.css', 'app.js'].map((name) => [
-  name,
-  name + '?v=' + sha(file(name)).slice(0, 10),
-])
+const versioned = [
+  'site.css',
+  'app.js',
+  'media/matchcut.mp4',
+  'media/matchcut-portrait.mp4',
+  'media/edits.mp4',
+  'media/matchcut.jpg',
+  'media/take-ballet.jpg',
+].map((name) => [name, name + '?v=' + sha(file(name)).slice(0, 10)])
 for (const path of ['', 'effects/', 'showcase/', 'start/', ...items.map((x) => x.page)]) {
   folder(path)
   let html = page(path, items, agent)
-  for (const [name, url] of versioned) html = html.replace('="' + name + '"', '="' + url + '"')
+  for (const [name, url] of versioned) html = html.replaceAll('="' + name + '"', '="' + url + '"')
   write(path + 'index.html', html)
 }
 console.log(

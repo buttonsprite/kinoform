@@ -228,37 +228,23 @@ if ($('.hero')) {
   const stage = $('.stage')
   const hero = $('.hero')
   const takes = $('.takes')
-  const featured = $('.featured')
-  const reveal = new IntersectionObserver(
-    (entries) => {
-      for (const item of entries)
-        if (item.isIntersecting) {
-          item.target.classList.add('arrived')
-          reveal.unobserve(item.target)
-        }
-    },
-    { threshold: 0.015 },
-  )
-  if (!motion.matches) document.body.classList.add('kinetic')
-  reveal.observe(takes)
-  reveal.observe(featured)
+  const segments = all('.tracks button')
+  // Three source cuts, each 108 frames at 24 fps. The two sports edits
+  // use the original 27 / 37 / 44 frame durations and the same sound.
+  const cutFrames = [0, 27, 64]
+  const cutLength = 108 / 24
+  const updateMotion = () => document.body.classList.toggle('kinetic', !motion.matches)
+  updateMotion()
   let active
   function timeline(container, buttons, seconds) {
     const video = container.querySelector('video')
     const toggle = container.querySelector('.toggle')
     const sound = container.querySelector('.volume')
     const isReel = container === hero
-    // The full reel peaks at 6.2 Mbps. Pick a single rendition before playback,
-    // including on wide screens with a slow connection to the Pages origin.
-    const connection = navigator.connection
-    const navigation = performance.getEntriesByType('navigation')[0]
-    if (
-      isReel &&
-      (connection?.saveData || connection?.downlink < 6.5 || navigation?.responseStart > 1200)
-    ) {
-      video.src = url('media/matchcut-small.mp4')
-    }
+    // Origin latency does not describe sustained video bandwidth.
+    if (isReel && navigator.connection?.saveData) video.src = url('media/matchcut-small.mp4')
     const state = { video, allowed: !motion.matches && !navigator.connection?.saveData }
+    let shot = -1
     let frame = 0,
       last = -1,
       scrubTime = null
@@ -268,6 +254,7 @@ if ($('.hero')) {
       const n = Math.min(buttons.length - 1, Math.floor(scaled))
       if (n !== last) {
         if (isReel) strip.style.setProperty('--index', n)
+        else container.dataset.cut = n
         buttons.forEach((b, j) => b.setAttribute('aria-current', String(n === j)))
         last = n
       }
@@ -277,7 +264,15 @@ if ($('.hero')) {
         const value = '00:' + String(Math.floor(time)).padStart(2, '0')
         if (stamp.textContent !== value) stamp.textContent = value
       } else {
-        container.style.setProperty('--advance', String(scaled - n))
+        const localTime = scaled - n
+        const tick = localTime * 108
+        const nextShot = cutFrames.findLastIndex((f) => tick >= f)
+        if (nextShot !== shot) {
+          shot = nextShot
+          segments.forEach((s, j) => s.setAttribute('aria-current', String(shot === j)))
+        }
+        container.style.setProperty('--advance', String(localTime))
+        container.style.setProperty('--position', localTime * 100 + '%')
       }
     }
     function clock() {
@@ -294,10 +289,18 @@ if ($('.hero')) {
       cancelAnimationFrame(frame)
     }
     video.onseeked = () => show(scrubTime ?? video.currentTime)
+    function setMuted(value) {
+      video.muted = value
+      sound.setAttribute('aria-pressed', String(!value))
+    }
+    state.setMuted = setMuted
     const start = () => {
       active = state
       video.play().catch((e) => {
-        if (e.name !== 'AbortError') {
+        if (e.name === 'NotAllowedError' && !video.muted && active === state) {
+          setMuted(true)
+          start()
+        } else if (e.name !== 'AbortError') {
           state.allowed = false
           if (e.name !== 'NotAllowedError') note(txt('请点播放重试', 'Press play to try again'))
         }
@@ -318,8 +321,9 @@ if ($('.hero')) {
       else video.pause()
     }
     sound.onclick = () => {
-      video.muted = !video.muted
-      sound.setAttribute('aria-pressed', String(!video.muted))
+      const value = !video.muted
+      main.setMuted(value)
+      sequence.setMuted(value)
       if (video.paused && !video.muted) {
         state.allowed = true
         start()
@@ -332,6 +336,16 @@ if ($('.hero')) {
         jump((seconds * index) / buttons.length)
         start()
       }
+    }
+    if (!isReel) {
+      segments.forEach((segment, index) => {
+        segment.onclick = () => {
+          const cut = Math.min(2, Math.floor(video.currentTime / cutLength))
+          jump(cut * cutLength + cutFrames[index] / 24)
+          state.allowed = true
+          start()
+        }
+      })
     }
     let dragged = false
     if (isReel) {
@@ -384,21 +398,121 @@ if ($('.hero')) {
     return state
   }
   const main = timeline(hero, all('.strip button'), 12)
-  const sequence = timeline(takes, all('.directions button'), 13.5)
+  const sequence = timeline(takes, all('.directions button'), cutLength * 3)
+  // Both source rectangles are layout anchors, never the animated elements.
+  // Keep the outgoing and incoming movies registered to a single moving aperture.
+  const aperture = $('.aperture')
+  const landing = $('.landing')
+  const take = $('.take-film')
+  const intro = $('.intro')
+  const controls = $('.transport')
+  const tracks = $('.tracks')
+  const directions = $('.directions')
+  const cards = $('.featured .grid')
+  const compact = matchMedia('(max-width:820px)')
+  const clamp = (x) => Math.min(1, Math.max(0, x))
+  function smooth(a, b, x) {
+    const t = clamp((x - a) / (b - a))
+    return t * t * (3 - 2 * t)
+  }
+  const translate = (x, y) => `translate3d(${x}px,${y}px,0)`
+  function place(layer, anchor, left, top, width, height) {
+    layer.style.width = width + 'px'
+    layer.style.height = height + 'px'
+    layer.style.transform = translate(left - anchor.left, top - anchor.top)
+  }
+  function fade(el, value) {
+    el.style.opacity = value
+    el.style.visibility = value === 0 ? 'hidden' : ''
+  }
+  function resetMotion() {
+    for (const el of [stage, take, intro, controls, tracks, directions, cards])
+      el.removeAttribute('style')
+    strip.style.clipPath = ''
+    document.body.classList.remove('docking')
+  }
+  function dock(from, to, block, viewHeight) {
+    const inset = Math.max(28, Math.min(viewHeight * 0.245, (viewHeight - block.height) * 0.44))
+    const distance = Math.max(1, to.top - from.top - inset)
+    const p = clamp(-from.top / distance)
+    const ease = smooth(0, 1, p)
+    const width = from.width + (to.width - from.width) * ease
+    const height = from.height + (to.height - from.height) * ease
+    const left = from.left + (to.left - from.left) * ease
+    const top = from.top > 0 ? from.top : inset * ease + Math.min(0, to.top - inset)
+    const wipe = smooth(0.42, 0.88, p)
+    const rail = smooth(0.38, 0.56, p)
+    const captions = compact.matches ? smooth(0.26, 0.65, p) : smooth(0.625, 0.91, p)
+    const widthRatio = width / to.width
+    const lift = top + height - to.bottom
+    // Layout anchors are not transformed by these reads.
+    const barTop = from.top + controls.offsetTop
+    const barWidth = strip.offsetWidth
+    const pad = strip.offsetLeft
+    const thumbHeight = segments[0].offsetHeight
+    const barLeft = controls.offsetLeft
+    const barTravel = smooth(compact.matches ? 0.16 : 0, 0.39, p)
+    const barY = top + height + parseFloat(getComputedStyle(tracks).marginTop)
+    const startY = compact.matches
+      ? barTop + top + height - from.bottom
+      : top + height - (from.height - controls.offsetTop)
+    const targetY = startY + (barY - startY) * barTravel
+    const stripScale = 1 + (width / barWidth - 1) * barTravel
+    const stripHeight = 1 + (thumbHeight / strip.offsetHeight - 1) * barTravel
+    document.body.classList.toggle('docking', p > 0 && p < 1)
+    place(stage, from, left, top, width, height)
+    place(take, to, left, top, width, height)
+    stage.style.setProperty('--pull', smooth(0.03, 0.66, p))
+    stage.style.visibility = wipe >= 1 ? 'hidden' : ''
+    take.style.visibility = wipe === 0 ? 'hidden' : ''
+    take.style.setProperty('--blade', -14 + 128 * wipe + '%')
+    take.style.setProperty('--tools', smooth(0.84, 1, p))
+    fade(intro, 1 - smooth(0.01, 0.28, p))
+    intro.style.translate = compact.matches ? '0 ' + (top + height - from.bottom) + 'px' : ''
+    // The picture track and the audio stems settle at different depths.
+    // Cut from the six-shot source strip to the three shot timeline at the playhead.
+    fade(controls, rail === 1 ? 0 : 1)
+    strip.style.clipPath = rail > 0 ? 'inset(-10px 0 -10px ' + rail * 100 + '%)' : ''
+    controls.style.transformOrigin = '0 0'
+    controls.style.transform =
+      translate((left - barLeft - pad * stripScale) * barTravel, targetY - barTop) +
+      ' scale(' +
+      stripScale +
+      ',' +
+      stripHeight +
+      ')'
+    controls.style.setProperty('--rail-hide', 1 - smooth(0.12, 0.29, p))
+    tracks.style.setProperty('--unfold', rail)
+    tracks.style.transform = translate(left - to.left, lift) + ' scaleX(' + widthRatio + ')'
+    tracks.style.clipPath = rail < 1 ? 'inset(-10px ' + (1 - rail) * 100 + '% -14px -4px)' : ''
+    fade(tracks, rail === 0 ? 0 : 1)
+    directions.style.setProperty('--bring', captions)
+    directions.style.transform = translate(
+      (1 - captions) * (compact.matches ? 0 : 42),
+      compact.matches ? lift : lift - (height - to.height) / 2,
+    )
+    fade(directions, captions)
+    return p
+  }
   let raf
   function scroll() {
     raf = 0
-    const rect = hero.getBoundingClientRect()
-    const next = takes.getBoundingClientRect()
+    const from = aperture.getBoundingClientRect()
+    const to = landing.getBoundingClientRect()
+    const block = takes.getBoundingClientRect()
+    const grid = cards.getBoundingClientRect()
     const height = innerHeight
-    const travel = Math.min(1, Math.max(0, -rect.top / rect.height))
-    if (rect.bottom > 0 && !motion.matches) {
-      stage.style.transform =
-        'translate3d(0,' + travel * 11 + '%,0) scale(' + (1 + travel * 0.056) + ')'
-      stage.style.opacity = 1 - travel * 0.52
+    const p = motion.matches
+      ? Number(to.top < height * 0.61 && from.top < 0)
+      : dock(from, to, block, height)
+    if (!motion.matches) {
+      const opened = smooth(0.995, 0.61, grid.top / height)
+      cards.style.setProperty('--unpack', opened)
     }
-    const inView = travel > 0.12 && next.bottom > height * 0.16 && next.top < height * 0.65
-    const visible = inView ? sequence : rect.bottom > 0 ? main : null
+    if (p > 0.04 && sequence.allowed && sequence.video.preload === 'none') {
+      sequence.video.preload = 'auto'
+    }
+    const visible = p < 0.71 ? main : to.bottom > 0 && to.top < height ? sequence : null
     if (active !== visible) {
       active?.video.pause()
       active = visible
@@ -410,17 +524,21 @@ if ($('.hero')) {
   }
   addEventListener('scroll', schedule, { passive: true })
   addEventListener('resize', schedule)
+  addEventListener('pageshow', schedule)
+  const sizes = new ResizeObserver(schedule)
+  for (const el of [hero, takes, landing, aperture]) sizes.observe(el)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) active?.video.pause()
     else if (active?.allowed && !modal.open) active.start()
   })
   motion.onchange = () => {
     main.allowed = sequence.allowed = !motion.matches
-    document.body.classList.toggle('kinetic', !motion.matches)
+    updateMotion()
     if (motion.matches) {
       active?.video.pause()
-      stage.removeAttribute('style')
+      resetMotion()
     } else if (active && !modal.open) active.start()
+    schedule()
   }
   $('#watch').onclick = () => {
     active?.video.pause()

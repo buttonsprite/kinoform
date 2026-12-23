@@ -61,14 +61,19 @@ function home(items) {
     ['用这个节奏，剪一版运动片。', 'Keep that rhythm for the sports footage.'],
     ['只把第三镜的海浪换成雪山。', 'Swap the waves for snow in shot three. Nothing else.'],
   ]
+  const tracks = [
+    ['ballet-1', 'travel-1', '第一镜', 'Shot one'],
+    ['ballet-2', 'travel-2', '第二镜', 'Shot two'],
+    ['ballet-3', 'travel-3', '第三镜', 'Shot three'],
+  ]
   const sound = `<button class="volume" ${a('开关声音', 'Toggle sound')} aria-pressed="false">${i('mute') + i('sound')}</button>`
   return `<section class="hero">
-    <div class="stage" aria-hidden="true">
+    <div class="aperture" aria-hidden="true"><div class="stage">
       <video muted playsinline loop disablepictureinpicture preload="none" poster="media/matchcut.jpg">
-        <source media="(max-width: 700px)" src="media/matchcut-small.mp4" type="video/mp4">
+        <source media="(max-width: 560px)" src="media/matchcut-portrait.mp4" type="video/mp4">
         <source src="media/matchcut.mp4" type="video/mp4">
       </video>
-    </div>
+    </div></div>
     <div class="intro">
       <h1>${t('和 <em>AI</em> 聊几句，<br>剪出你的片子。', 'Edit your video<br>by chatting with <em>AI</em>.')}</h1>
       <div class="actions">
@@ -86,10 +91,27 @@ function home(items) {
     </div>
   </section>
   <section class="takes" ${a('浪与雪的三次剪辑', 'Three edits of Waves & Snow')}>
-    <div class="take-film">
-      <video poster="media/take-ballet.jpg" src="media/edits.mp4" loop muted playsinline preload="none"></video>
-      <button class="toggle" ${a('播放或暂停三版对比', 'Play or pause comparison')}>${i('play') + i('pause')}</button>
-      ${sound}
+    <div class="assembly">
+      <div class="landing">
+        <div class="take-film">
+          <video poster="media/take-ballet.jpg" src="media/edits.mp4" loop muted playsinline preload="none"></video>
+          <span class="splice" aria-hidden="true"></span>
+          <button class="toggle" ${a('播放或暂停三版对比', 'Play or pause comparison')}>${i('play') + i('pause')}</button>
+          ${sound}
+        </div>
+      </div>
+      <div class="tracks" role="group" ${a('按剪点回看', 'Replay a shot')}>
+        ${tracks
+          .map(
+            ([ref, sport, zh, en], n) => `<button ${a(zh, en)} aria-current="${n === 0}">
+          <img alt="" src="media/${ref}.jpg" loading="lazy"><img alt="" src="media/${sport}.jpg" loading="lazy">
+          ${n === 2 ? '<img alt="" src="media/replacement-3.jpg" loading="lazy">' : ''}
+        </button>`,
+          )
+          .join('')}
+        <div class="wave" aria-hidden="true"><img alt="" src="media/ballet-wave.svg"><img alt="" src="media/sport-wave.svg"></div>
+        <span class="playhead" aria-hidden="true"></span>
+      </div>
     </div>
     <div class="directions">
       ${changes.map(([zh, en], n) => `<button aria-current="${!n}"><small>0${n + 1}</small>${t(zh, en)}${i('play')}</button>`).join('')}
