@@ -40,14 +40,12 @@ const titles = {
 
 const repo = 'https://github.com/buttonsprite/kinoform'
 const audioCredit = `<p class="credits">${t('弦乐', 'Strings')} · <a href="https://commons.wikimedia.org/wiki/File:The_Modena_Chamber_Orchestra_-_Vivaldi%27s_Winter,_RV_297_-_I._Allegro_non_molto.ogg">Vivaldi · Winter — The Modena Chamber Orchestra</a></p>`
-const tug = `<p class="credits"><a href="https://commons.wikimedia.org/wiki/File:Tug_of_War.webm">Tug of War · JyotiPN</a> · ${t('节选、重排、裁切、花字与混音', 'Excerpted, reordered, cropped, captioned and remixed')} · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>`
-function tile(e, home = false) {
-  return `<article class="tile ${home ? 'cover' : ''}" data-kind="${e.kind}">
-    <div class="thumb"><img loading="lazy" class="still ${e.video}" alt="" src="${home && e.id === 'comedy' ? 'media/cat.jpg' : e.poster}"><video muted playsinline loop preload="none" data-clip="${e.video}"></video></div>
-    <a href="${e.page}"><h3>${t(...e.name)}${home ? '' : i('up')}</h3>${home ? '' : `<p>${t(...e.ask)}</p>`}</a>
-    <button class="touch-preview" ${a('预览' + e.name[0], 'Preview ' + e.name[1])}>${i('play') + i('pause')}</button></article>`
+function tile(e) {
+  return `<article class="tile" data-kind="${e.kind}">
+    <a href="${e.page}"><h3>${t(...e.name)}${i('up')}</h3><p>${t(...e.ask)}</p></a>
+  </article>`
 }
-function home(items) {
+function home() {
   const shots = [
     ['展臂', 'Ballet'],
     ['入水', 'Swimmer'],
@@ -117,11 +115,6 @@ function home(items) {
       ${changes.map(([zh, en], n) => `<button aria-current="${!n}"><small>0${n + 1}</small>${t(zh, en)}${i('play')}</button>`).join('')}
     </div>
   </section>
-  <section class="featured"><div class="section-head"><h2>${t('精选风格', 'Featured styles')}</h2><a href="effects/">${t('查看全部效果', 'All effects')} ${i('arrow')}</a></div>
-  <div class="grid">${items
-    .slice(0, 3)
-    .map((e) => tile(e, true))
-    .join('')}</div></section>
   <dialog id="trailer" ${a('浪与雪', 'Waves & Snow')}><button id="close" ${a('关闭', 'Close')}>${i('close')}</button><video controls playsinline preload="none" data-clip="trailer"></video>${audioCredit}</dialog>`
 }
 function gallery(items) {
@@ -130,23 +123,17 @@ function gallery(items) {
   )
     .map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === 'style'}">${t(...v)}</button>`)
     .join('')}</div>
- <div class="grid">${items.map((e) => tile(e)).join('')}</div><div id="attribution" hidden>${tug}</div></section>`
-}
-function player(versions, poster) {
-  return `<div class="player">
-  <video class="${['travel', 'lesson1', 'draft', 'contact-print', 'passing-day'].includes(poster) ? 'portrait' : ''}" controls playsinline preload="metadata" poster="media/${poster}.jpg" data-clip="${versions[0][0]}"></video>
-  <div class="tabs">${versions.map(([id, z, en], n) => `<button data-variant="${id}" aria-pressed="${!n}">${t(z, en)}</button>`).join('')}</div></div>`
+ <div class="grid">${items.map((e) => tile(e)).join('')}</div></section>`
 }
 function detail(e) {
   const code = e.kind !== 'style'
   const row = (icon, zh, en, value) => `<div><dt>${i(icon)}${t(zh, en)}</dt><dd>${value}</dd></div>`
   return `<section class="detail"><a class="back" href="effects/?type=${e.kind}">${i('back')}${t('效果库', 'Effects')}</a>
- <div class="split">
- ${player(e.versions, e.video)}
+ <div class="effect-intro">
  <div class="summary"><h1>${t(...e.name)}</h1><q>${t(...e.ask)}</q>
  ${e.requires ? `<p class="needs">${e.requires}</p>` : ''}
  <div class="actions"><button class="primary" data-copy="ask">${i('chat')}${t('复制给 AI', 'Copy for AI')}</button>
- <a class="outline" href="${e.studio}">${e.kind === 'style' ? t('试剪样片', 'Edit sample') : t('打开工作台', 'Open Studio')}${i('up')}</a></div>
+ <a class="outline" href="${e.studio}">${t('打开工作台', 'Open Studio')}${i('up')}</a></div>
  <a class="sub" href="start/?effect=${e.id}">${t('首次使用？安装 KinoForm', 'New here? Set up KinoForm')} ${i('arrow')}</a></div></div>
  <dl>
  ${row('film', '适合', 'Best for', t(...e.when) + ' ' + t(...e.skip))}
@@ -160,76 +147,18 @@ function detail(e) {
  <p>SHA-256 <code>${e.sha256}</code></p>
  ${code ? `<a class="under" href="${e.spec}">${t('输入与参数', 'Inputs & parameters')} ↗</a>` : ''}
  </details>
- ${e.id === 'audience-first' ? tug : e.id === 'slow-travel' ? audioCredit : ''}
  </section>`
 }
-const films = [
-  [
-    'trailer',
-    '浪与雪',
-    'Waves & Snow',
-    '同样是离地那一拍，舞鞋换成跑鞋，舞台换成泳池。',
-    'One push off the ground connects ballet to the pool.',
-    'relay-and-distance',
-    13,
-  ],
-  [
-    'chime',
-    '去海边',
-    'To the Sea',
-    '同一段旅程，只换第三镜。再把这五个剪点带进雨夜。',
-    'Change one shot, then take the same five beats into a rainy night.',
-    'slow-travel',
-    2.7,
-  ],
-  [
-    'comedy',
-    '谁动了布丁',
-    'Who Ate the Pudding?',
-    '四张照片，四种剪法。看看你是在哪一秒发现真凶的。',
-    'Four photos, four cuts. When did you spot the culprit?',
-    'comedy',
-    3.2,
-  ],
-  [
-    'lesson1',
-    'AI 基础课 · 选段',
-    'AI Basics · Excerpts',
-    '换一期内容，保留先看结果、再给批注的节奏。',
-    'New lesson, same rhythm. Show the result before the aside.',
-    'clear-tutorial',
-    2,
-  ],
-  [
-    'passing-day',
-    '车窗里的一天',
-    'A Day in the Windows',
-    '让每扇窗带过一段记忆。',
-    'A different memory in each window.',
-    'passing-day',
-    1.2,
-  ],
-]
-function showcase(items) {
-  return `<section class="works"><h1>${t(...titles['showcase/'])}</h1>${films
-    .map(([id, z, en, cz, ce, target, at]) => {
-      const e = items.find((v) => v.id === target)
-      const versions =
-        id === 'chime'
-          ? [
-              ['draft', '初剪', 'First cut'],
-              ['chime', '换一镜', 'One change'],
-              ['night', '雨夜', 'Night'],
-            ]
-          : id === 'trailer'
-            ? [[id, '发布片', 'Trailer']]
-            : e.versions
-      return `<article id="${id}" class="split">
- ${player(versions, versions[0][0])}<div class="summary"><h2>${t(z, en)}</h2><p>${t(cz, ce)}</p><button class="seek" data-at="${at}">${i('play')} 00:${String(Math.floor(at)).padStart(2, '0')} · ${t('看这一刀', 'Jump to the cut')}</button><a class="sub" href="${e.page}">${t(...e.name)} ${i('arrow')}</a></div></article>`
-    })
-    .join(
-      '',
-    )}${audioCredit}<p class="credits"><a href="https://mixkit.co/license/">${t('发布片实拍素材', 'Trailer footage')} · Mixkit</a></p></section>`
+function showcase() {
+  return `<section class="works"><h1>${t(...titles['showcase/'])}</h1>
+  <article id="trailer" class="split">
+    <div class="player"><video controls playsinline preload="metadata" poster="media/trailer.jpg" data-clip="trailer"></video></div>
+    <div class="summary"><h2>${t('浪与雪', 'Waves & Snow')}</h2>
+      <p>${t('同样是离地那一拍，舞鞋换成跑鞋，舞台换成泳池。', 'One push off the ground connects ballet to the pool.')}</p>
+      <button class="seek" data-at="13">${i('play')} 00:13 · ${t('看这一刀', 'Jump to the cut')}</button>
+    </div>
+  </article>
+  ${audioCredit}<p class="credits"><a href="https://mixkit.co/license/">${t('发布片实拍素材', 'Trailer footage')} · Mixkit</a></p></section>`
 }
 function start(agent) {
   const block = (key, label) =>
@@ -260,16 +189,13 @@ export function page(path, items, agent) {
     : path === 'effects/'
       ? gallery(items)
       : path === 'showcase/'
-        ? showcase(items)
+        ? showcase()
         : path === 'start/'
           ? start(agent)
-          : home(items)
-  const redirect = path
-    ? ''
-    : `<script>if(new URLSearchParams(location.search).has('demo'))location.replace('studio/'+location.search+location.hash)</script>`
+          : home()
   return `<!doctype html><html lang="zh-CN"><head>
  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <base href="${root}">${redirect}
+ <base href="${root}">
  <title>KinoForm · ${title[0]}</title><meta name="description" content="${entry?.ask[0] || '和 AI 聊几句，剪出你的片子。把素材交给 Codex，保留可编辑工程和下次能用的风格。'}">
  <link rel="icon" href="brand/mark.svg">
  <script>try{if(localStorage.getItem('kinoform.lang')==='en')document.documentElement.lang='en'}catch{}</script>
